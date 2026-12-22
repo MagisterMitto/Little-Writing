@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Little Writing" />
+  <meta name="theme-color" content="#FFF9EE" />
+  <title>Little Writing · 小小写字</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar: Logo, 4 Big Category Tabs, Star Counter & Sound Toggle -->
+    <header class="top-bar">
+      <div class="brand" aria-label="Little Writing">
+        <span class="brand-icon">✏️</span>
+        <span class="brand-title">Little Writing</span>
+      </div>
+
+      <nav class="category-tabs" id="categoryTabs" aria-label="Categories"></nav>
+
+      <div class="top-actions">
+        <div class="star-badge" id="starBadge" title="Stars earned">
+          <span class="star-icon">⭐</span>
+          <span id="starCount">0</span>
+        </div>
+        <button class="icon-btn" id="autoDemoBtn" aria-label="Auto Write On/Off" title="Auto Write On/Off">
+          👆
+        </button>
+        <button class="icon-btn" id="musicBtn" aria-label="Toggle Music" title="Music On/Off">
+          🎵
+        </button>
+        <button class="icon-btn" id="soundBtn" aria-label="Toggle Sound" title="Sound On/Off">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Item Picker Strip -->
+    <section class="item-strip-wrap">
+      <button class="nav-arrow" id="prevBtn" aria-label="Previous">◀</button>
+      <div class="item-strip" id="itemStrip" role="listbox" aria-label="Choose a character or shape"></div>
+      <button class="nav-arrow" id="nextBtn" aria-label="Next">▶</button>
+    </section>
+
+    <!-- Main Workspace: Info + Huge Finger Canvas + Crayon Dock -->
+    <main class="workspace">
+      <div class="canvas-stage">
+        <!-- Current Character / Word Pill -->
+        <div class="prompt-pill" id="promptPill">
+          <button class="speak-btn" id="speakBtn" aria-label="Listen">
+            <span class="prompt-emoji" id="promptEmoji">🐼</span>
+            <span class="prompt-label" id="promptLabel">yī · One</span>
+            <span class="speak-wave">🔈</span>
+          </button>
+          <div class="stroke-info-wrap">
+            <button class="case-toggle-btn hidden" id="caseToggleBtn" aria-label="Switch Big or Small Letters">
+              Aa · Big ABC
+            </button>
+            <span class="stroke-name-badge hidden" id="strokeNameBadge"></span>
+            <div class="stroke-dots" id="strokeDots" aria-label="Stroke progress"></div>
+          </div>
+        </div>
+
+        <!-- Drawing Canvas Container -->
+        <div class="board-frame" id="boardFrame">
+          <canvas id="guideCanvas"></canvas>
+          <canvas id="drawCanvas"></canvas>
+          <canvas id="confettiCanvas"></canvas>
+
+          <!-- Floating Celebration Overlay -->
+          <div class="celebrate-banner hidden" id="celebrateBanner">
+            <div class="celebrate-emoji">🎉</div>
+            <div class="celebrate-text" id="celebrateText">Great Job!</div>
+            <button class="next-big-btn" id="celebrateNextBtn">Next ▶</button>
+          </div>
+        </div>
+
+        <!-- Bottom Controls: Crayons + Action Buttons -->
+        <div class="controls-dock">
+          <div class="crayon-palette" id="crayonPalette" aria-label="Choose crayon color"></div>
+
+          <div class="action-buttons">
+            <button class="action-btn btn-demo" id="demoBtn" title="Watch how to write">
+              <svg class="btn-svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
+                <circle cx="12" cy="12" r="10" fill="#FF9F1C"/>
+                <polygon points="10,7.5 17,12 10,16.5" fill="#FFFFFF"/>
+              </svg>
+              <span class="btn-text">Watch</span>
+            </button>
+            <button class="action-btn btn-clear" id="clearBtn" title="Erase drawing">
+              <svg class="btn-svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
+                <path d="M15.5 3.5 L20.5 8.5 L10 19 L4 19 L3 18 L15.5 3.5 Z" fill="#FF70A6" stroke="#3D314A" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M9.5 9.5 L14.5 14.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M4 19 L14 19" stroke="#4DA8FF" stroke-width="2.4" stroke-linecap="round"/>
+              </svg>
+              <span class="btn-text">Erase</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

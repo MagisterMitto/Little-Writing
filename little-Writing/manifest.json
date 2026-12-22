@@ -1,0 +1,22 @@
+{
+  "name": "Little Writing",
+  "short_name": "LittleWriting",
+  "description": "A fun finger-tracing and writing app for 2-3 year old toddlers on iPad: Chinese, ABC, Numbers, and Shapes.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFF9EE",
+  "theme_color": "#FF8A5B",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23FF8A5B'/%3E%3Ctext x='96' y='125' font-size='100' text-anchor='middle'%3E%E2%9C%8F%EF%B8%8F%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23FF8A5B'/%3E%3Ctext x='256' y='330' font-size='260' text-anchor='middle'%3E%E2%9C%8F%EF%B8%8F%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}
