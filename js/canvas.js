@@ -36,6 +36,7 @@ export class TracingBoard {
     this.item = null;
     this.currentStrokeIdx = 0;
     this.freeDraw = false;
+    this.speed = 'slow'; // 'slow' | 'normal' | 'fast'
     this.color = '#FF595E';
     this.rainbowHue = 0;
 
@@ -69,9 +70,22 @@ export class TracingBoard {
   resize() {
     const rect = this.drawCanvas.parentElement.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
+    const newW = Math.round(rect.width);
+    const newH = Math.round(rect.height);
+    if (Math.abs(newW - this.width) < 2 && Math.abs(newH - this.height) < 2) return;
+
+    // Snapshot existing drawing so toolbar/orientation resize never erases the child's strokes
+    let snapshot = null;
+    if (this.drawCanvas.width > 0 && this.drawCanvas.height > 0) {
+      snapshot = document.createElement('canvas');
+      snapshot.width = this.drawCanvas.width;
+      snapshot.height = this.drawCanvas.height;
+      snapshot.getContext('2d').drawImage(this.drawCanvas, 0, 0);
+    }
+
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.width = rect.width;
-    this.height = rect.height;
+    this.width = newW;
+    this.height = newH;
 
     [this.guideCanvas, this.drawCanvas, this.confettiCanvas].forEach((c) => {
       c.width = Math.round(this.width * this.dpr);
@@ -82,6 +96,11 @@ export class TracingBoard {
     this.dCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.cCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
+    if (snapshot) {
+      this.dCtx.drawImage(snapshot, 0, 0, this.width, this.height);
+    }
+
+    this._prepareActiveWaypoints();
     this.renderGuide();
   }
 
@@ -102,6 +121,10 @@ export class TracingBoard {
 
   setColor(color) {
     this.color = color;
+  }
+
+  setSpeed(speed) {
+    this.speed = speed;
   }
 
   setFreeDraw(enabled) {
@@ -371,7 +394,7 @@ export class TracingBoard {
     }
   }
 
-  playDemo(onStrokeStart = null) {
+  playDemo(onStrokeStart = null, onStrokeProgress = null) {
     if (this.freeDraw || !this.item) return;
     this.stopDemo();
 
@@ -379,27 +402,58 @@ export class TracingBoard {
     if (!strokes.length) return;
 
     let strokeIdx = 0;
+    let pts = samplePolyline(strokes[strokeIdx].map((p) => this._toPx(p)), 2);
+
+    const speedMap = {
+      slow: { factor: 0.15, minPx: 65 },
+      normal: { factor: 0.24, minPx: 100 },
+      fast: { factor: 0.38, minPx: 160 }
+    };
+    const cfg = speedMap[this.speed] || speedMap.slow;
+    const speakDelayMs = 650;
+    const preDrawMs = 1000;
+
+    // Time-based animation (ms) so 120Hz iPad ProMotion & 60Hz PC run at the exact same pace
+    const boardSize = Math.min(this.width, this.height);
+    const pxPerSec = Math.max(cfg.minPx, boardSize * cfg.factor);
+    const stepMs = (2 / pxPerSec) * 1000;
+
+    let phase = 'preDraw'; // 'speakDelay' -> 'preDraw' -> 'drawing'
+    let phaseStart = performance.now();
+    let lastAdvance = phaseStart;
     let ptIdx = 0;
-    // Fine sampling + slow frame pacing for 2-3 year olds
-    let pts = samplePolyline(strokes[strokeIdx].map((p) => this._toPx(p)), 2.2);
-    let pauseFrames = 28; // Give speech a moment at the very start
-    let advanceEvery = 2; // Advance every 2 animation frames (~30 steps/sec)
-    let tick = 0;
 
     if (onStrokeStart) onStrokeStart(strokeIdx);
+    if (onStrokeProgress) onStrokeProgress(strokeIdx, 0);
 
-    const step = () => {
-      if (pauseFrames > 0) {
-        pauseFrames -= 1;
-        this.renderGuide(performance.now(), { pos: pts[0], trail: [] });
+    const step = (now) => {
+      if (phase === 'speakDelay') {
+        this.renderGuide(now, { pos: pts[0], trail: [] });
+        if (now - phaseStart >= speakDelayMs) {
+          phase = 'preDraw';
+          phaseStart = now;
+          if (onStrokeStart) onStrokeStart(strokeIdx);
+          if (onStrokeProgress) onStrokeProgress(strokeIdx, 0);
+        }
         this.demoAnimId = requestAnimationFrame(step);
         return;
       }
 
-      tick += 1;
-      if (tick % advanceEvery !== 0) {
+      if (phase === 'preDraw') {
+        this.renderGuide(now, { pos: pts[0], trail: [] });
+        if (now - phaseStart >= preDrawMs) {
+          phase = 'drawing';
+          lastAdvance = now;
+        }
         this.demoAnimId = requestAnimationFrame(step);
         return;
+      }
+
+      const elapsed = now - lastAdvance;
+      const advanceCount = Math.floor(elapsed / stepMs);
+      if (advanceCount > 0) {
+        ptIdx = Math.min(pts.length, ptIdx + advanceCount);
+        lastAdvance += advanceCount * stepMs;
       }
 
       if (ptIdx >= pts.length) {
@@ -409,19 +463,21 @@ export class TracingBoard {
           this.renderGuide();
           return;
         }
-        pts = samplePolyline(strokes[strokeIdx].map((p) => this._toPx(p)), 2.2);
+        pts = samplePolyline(strokes[strokeIdx].map((p) => this._toPx(p)), 2);
         ptIdx = 0;
-        pauseFrames = 65; // ~1.1s pause between strokes so kids hear each stroke name
-        if (onStrokeStart) onStrokeStart(strokeIdx);
+        phase = 'speakDelay';
+        phaseStart = now;
         this.demoAnimId = requestAnimationFrame(step);
         return;
       }
 
-      this.renderGuide(performance.now(), {
+      const progress = pts.length > 1 ? ptIdx / (pts.length - 1) : 1;
+      if (onStrokeProgress) onStrokeProgress(strokeIdx, progress);
+
+      this.renderGuide(now, {
         pos: pts[ptIdx],
         trail: pts.slice(0, ptIdx + 1)
       });
-      ptIdx += 1;
       this.demoAnimId = requestAnimationFrame(step);
     };
     this.demoAnimId = requestAnimationFrame(step);
