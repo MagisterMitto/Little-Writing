@@ -17,24 +17,27 @@
 }
 
 html, body {
+  position: fixed;
+  inset: 0;
   margin: 0;
   padding: 0;
   width: 100%;
-  height: 100dvh;
+  height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg-cream);
   color: var(--ink);
   font-family: 'Fredoka', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
-  touch-action: manipulation;
+  touch-action: none;
 }
 
 .app-shell {
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100dvh;
-  padding: max(env(safe-area-inset-top), 10px) max(env(safe-area-inset-right), 14px) max(env(safe-area-inset-bottom), 10px) max(env(safe-area-inset-left), 14px);
-  gap: 10px;
+  height: 100%;
+  padding: max(env(safe-area-inset-top), 8px) max(env(safe-area-inset-right), 12px) max(env(safe-area-inset-bottom), 8px) max(env(safe-area-inset-left), 12px);
+  gap: 8px;
 }
 
 /* Top Bar */
@@ -268,6 +271,13 @@ html, body {
 
 .btn-svg {
   flex-shrink: 0;
+}
+
+.speed-arrows {
+  color: #FF8A5B;
+  font-size: 0.95rem;
+  letter-spacing: -2px;
+  font-weight: 700;
 }
 
 .stroke-info-wrap {
@@ -552,6 +562,74 @@ html, body {
   border-color: #FF70A6;
 }
 
+/* iPad & Tablet Landscape: 2-column layout so the drawing board gets maximum height */
+@media (min-width: 768px) and (orientation: landscape) {
+  .canvas-stage {
+    display: grid;
+    grid-template-columns: 1fr 220px;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "board prompt"
+      "board dock";
+    gap: 12px;
+  }
+
+  .prompt-pill {
+    grid-area: prompt;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .speak-btn {
+    justify-content: center;
+  }
+
+  .stroke-info-wrap {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .board-frame {
+    grid-area: board;
+    height: 100%;
+  }
+
+  .controls-dock {
+    grid-area: dock;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .crayon-palette {
+    height: auto;
+    padding: 12px 10px;
+    border-radius: 24px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    justify-items: center;
+    align-items: end;
+    gap: 8px;
+  }
+
+  .crayon-pencil {
+    transform: translateY(4px);
+  }
+
+  .action-buttons {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .action-btn {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
 /* Responsive adjustments for Tablets Portrait & Phones */
 @media (max-width: 768px) {
   .brand-title {
@@ -744,7 +822,7 @@ html, body {
   .action-buttons {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 8px;
   }
 
@@ -756,5 +834,44 @@ html, body {
     font-size: 0.95rem;
     gap: 5px;
     border-width: 2px;
+  }
+}
+
+/* Compact landscape layout for phones */
+@media (max-height: 500px) and (orientation: landscape) {
+  .app-shell {
+    gap: 4px;
+    padding: 4px 8px;
+  }
+  .top-bar {
+    gap: 6px;
+  }
+  .brand-title {
+    display: none;
+  }
+  .cat-tab {
+    padding: 4px 10px;
+    font-size: 0.85rem;
+  }
+  .item-pill {
+    height: 36px;
+    min-width: 40px;
+    font-size: 1.05rem;
+  }
+  .nav-arrow {
+    width: 34px;
+    height: 36px;
+  }
+  .board-frame {
+    min-height: 120px;
+    border-radius: 18px;
+  }
+  .crayon-palette {
+    height: 46px;
+  }
+  .action-btn {
+    height: 40px;
+    padding: 0 12px;
+    font-size: 0.9rem;
   }
 }
