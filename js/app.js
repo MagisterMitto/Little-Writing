@@ -4,11 +4,18 @@ import { TracingBoard } from './canvas.js';
 
 const STORAGE_KEY = 'little_writing_progress_v1';
 
+const SPEEDS = [
+  { id: 'slow', icon: '▶', label: 'Slow' },
+  { id: 'normal', icon: '▶▶', label: 'Normal' },
+  { id: 'fast', icon: '▶▶▶', label: 'Fast' }
+];
+
 const state = {
   catIdx: 0,
   itemIdx: 0,
   abcLower: false,
   autoDemo: true,
+  speedIdx: 0,
   colorHex: CRAYON_COLORS[0].hex,
   stars: 0,
   completedIds: new Set()
@@ -30,6 +37,7 @@ function loadProgress() {
     if (typeof parsed.stars === 'number') state.stars = parsed.stars;
     if (Array.isArray(parsed.completedIds)) state.completedIds = new Set(parsed.completedIds);
     if (typeof parsed.autoDemo === 'boolean') state.autoDemo = parsed.autoDemo;
+    if (typeof parsed.speedIdx === 'number' && SPEEDS[parsed.speedIdx]) state.speedIdx = parsed.speedIdx;
   } catch {}
 }
 
@@ -40,7 +48,8 @@ function saveProgress() {
       JSON.stringify({
         stars: state.stars,
         completedIds: Array.from(state.completedIds),
-        autoDemo: state.autoDemo
+        autoDemo: state.autoDemo,
+        speedIdx: state.speedIdx
       })
     );
   } catch {}
@@ -59,10 +68,23 @@ const els = {
   strokeDots: document.getElementById('strokeDots'),
   crayonPalette: document.getElementById('crayonPalette'),
   demoBtn: document.getElementById('demoBtn'),
+  speedBtn: document.getElementById('speedBtn'),
+  speedIcon: document.getElementById('speedIcon'),
+  speedLabel: document.getElementById('speedLabel'),
   clearBtn: document.getElementById('clearBtn'),
+  starBadge: document.getElementById('starBadge'),
+  shareBtn: document.getElementById('shareBtn'),
+  settingsBtn: document.getElementById('settingsBtn'),
+  settingsModal: document.getElementById('settingsModal'),
+  closeSettingsBtn: document.getElementById('closeSettingsBtn'),
   autoDemoBtn: document.getElementById('autoDemoBtn'),
+  autoDemoStatus: document.getElementById('autoDemoStatus'),
   musicBtn: document.getElementById('musicBtn'),
+  musicStatus: document.getElementById('musicStatus'),
   soundBtn: document.getElementById('soundBtn'),
+  soundStatus: document.getElementById('soundStatus'),
+  resetStarsBtn: document.getElementById('resetStarsBtn'),
+  toastMsg: document.getElementById('toastMsg'),
   fullscreenBtn: document.getElementById('fullscreenBtn'),
   starCount: document.getElementById('starCount'),
   celebrateBanner: document.getElementById('celebrateBanner'),
@@ -80,9 +102,10 @@ const board = new TracingBoard({
     const cat = CATEGORIES[state.catIdx];
     const item = getCurrentItems()[state.itemIdx];
     if ((cat.id === 'chinese' || cat.id === 'strokes') && item.strokeNames && item.strokeNames[board.currentStrokeIdx]) {
+      const sName = item.strokeNames[board.currentStrokeIdx];
       setTimeout(() => {
-        sound.speak(item.strokeNames[board.currentStrokeIdx], 'zh-CN');
-      }, 180);
+        sound.speak(sName, 'zh-CN', `stroke-${sName}`);
+      }, 1050);
     }
   },
   onAllComplete: () => {
@@ -103,7 +126,7 @@ const board = new TracingBoard({
       : ['Great Job!', 'Super Star!', 'Awesome!', 'Yay!'];
     els.celebrateText.textContent = cheers[Math.floor(Math.random() * cheers.length)];
     els.celebrateBanner.classList.remove('hidden');
-    sound.speak(item.speakText, cat.lang);
+    sound.speak(item.speakText, cat.lang, item.id);
   }
 });
 
@@ -203,22 +226,74 @@ function renderStars() {
   els.starCount.textContent = String(state.stars);
 }
 
-function renderAutoDemoBtn() {
-  els.autoDemoBtn.textContent = state.autoDemo ? '👆' : '✋';
-  els.autoDemoBtn.classList.toggle('muted', !state.autoDemo);
+function showToast(msg) {
+  els.toastMsg.textContent = msg;
+  els.toastMsg.classList.remove('hidden');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => els.toastMsg.classList.add('hidden'), 2200);
 }
+
+function renderSettingsUI() {
+  els.autoDemoStatus.textContent = state.autoDemo ? 'ON' : 'OFF';
+  els.autoDemoStatus.classList.toggle('off', !state.autoDemo);
+
+  els.musicStatus.textContent = sound.musicEnabled ? 'ON' : 'OFF';
+  els.musicStatus.classList.toggle('off', !sound.musicEnabled);
+
+  els.soundStatus.textContent = sound.enabled ? 'ON' : 'OFF';
+  els.soundStatus.classList.toggle('off', !sound.enabled);
+}
+
+function renderAutoDemoBtn() {
+  renderSettingsUI();
+}
+
+function applySpeed() {
+  const sp = SPEEDS[state.speedIdx] || SPEEDS[0];
+  els.speedIcon.textContent = sp.icon;
+  els.speedLabel.textContent = sp.label;
+  board.setSpeed(sp.id);
+  sound.setSpeed(sp.id);
+}
+
+const STROKE_CUES = {
+  '横折': [{ at: 0, text: '横' }, { at: 0.48, text: '折' }],
+  '竖钩': [{ at: 0, text: '竖' }, { at: 0.72, text: '钩' }],
+  '竖弯钩': [{ at: 0, text: '竖' }, { at: 0.42, text: '弯' }, { at: 0.80, text: '钩' }],
+  '斜钩': [{ at: 0, text: '斜' }, { at: 0.78, text: '钩' }],
+  '竖折': [{ at: 0, text: '竖' }, { at: 0.42, text: '折' }],
+  '横撇': [{ at: 0, text: '横' }, { at: 0.38, text: '撇' }],
+  '横折钩': [{ at: 0, text: '横' }, { at: 0.34, text: '折' }, { at: 0.88, text: '钩' }],
+  '卧钩': [{ at: 0, text: '卧' }, { at: 0.76, text: '钩' }]
+};
 
 function runWatchDemo() {
   const cat = CATEGORIES[state.catIdx];
   const item = getCurrentItems()[state.itemIdx];
-  board.playDemo((strokeIdx) => {
-    renderStrokeDots(strokeIdx);
-    if ((cat.id === 'chinese' || cat.id === 'strokes') && item.strokeNames && item.strokeNames[strokeIdx]) {
-      sound.speak(item.strokeNames[strokeIdx], 'zh-CN');
-    } else if (strokeIdx === 0) {
-      sound.speak(item.speakText, cat.lang);
+  let firedCues = new Set();
+
+  board.playDemo(
+    (strokeIdx) => {
+      firedCues = new Set();
+      renderStrokeDots(strokeIdx);
+      if (!(cat.id === 'chinese' || cat.id === 'strokes') && strokeIdx === 0) {
+        sound.speak(item.speakText, cat.lang, item.id);
+      }
+    },
+    (strokeIdx, progress) => {
+      if (!(cat.id === 'chinese' || cat.id === 'strokes') || !item.strokeNames) return;
+      const sName = item.strokeNames[strokeIdx];
+      if (!sName) return;
+      const cues = STROKE_CUES[sName] || [{ at: 0, text: sName }];
+      cues.forEach((cue, cIdx) => {
+        const key = `${strokeIdx}-${cIdx}`;
+        if (!firedCues.has(key) && progress >= cue.at) {
+          firedCues.add(key);
+          sound.speak(cue.text, 'zh-CN', `stroke-${cue.text}`);
+        }
+      });
     }
-  });
+  );
 }
 
 function loadCurrentItem() {
@@ -246,7 +321,7 @@ function loadCurrentItem() {
   if (state.autoDemo) {
     runWatchDemo();
   } else {
-    sound.speak(item.speakText, cat.lang);
+    sound.speak(item.speakText, cat.lang, item.id);
   }
 }
 
@@ -276,7 +351,7 @@ els.celebrateNextBtn.addEventListener('click', () => {
 els.speakBtn.addEventListener('click', () => {
   const cat = CATEGORIES[state.catIdx];
   const item = getCurrentItems()[state.itemIdx];
-  sound.speak(item.speakText, cat.lang);
+  sound.speak(item.speakText, cat.lang, item.id);
 });
 
 els.caseToggleBtn.addEventListener('click', () => {
@@ -289,6 +364,13 @@ els.caseToggleBtn.addEventListener('click', () => {
 els.demoBtn.addEventListener('click', () => {
   sound.playTap();
   runWatchDemo();
+});
+
+els.speedBtn.addEventListener('click', () => {
+  sound.playTap();
+  state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
+  saveProgress();
+  applySpeed();
 });
 
 els.autoDemoBtn.addEventListener('click', () => {
@@ -322,13 +404,18 @@ els.soundBtn.addEventListener('click', () => {
   if (sound.enabled) sound.playTap();
 });
 
-if (document.documentElement.requestFullscreen) {
+const rootEl = document.documentElement;
+const reqFS = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
+const exitFS = document.exitFullscreen || document.webkitExitFullscreen;
+
+if (reqFS) {
   els.fullscreenBtn.addEventListener('click', () => {
     sound.playTap();
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    } else {
-      document.exitFullscreen().catch(() => {});
+    const isFS = document.fullscreenElement || document.webkitFullscreenElement;
+    if (!isFS) {
+      Promise.resolve(reqFS.call(rootEl)).catch(() => {});
+    } else if (exitFS) {
+      Promise.resolve(exitFS.call(document)).catch(() => {});
     }
   });
 } else {
@@ -351,6 +438,7 @@ if ('serviceWorker' in navigator) {
 loadProgress();
 renderStars();
 renderAutoDemoBtn();
+applySpeed();
 renderCategories();
 renderItemStrip();
 renderCrayons();
