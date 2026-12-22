@@ -36,7 +36,7 @@ export class TracingBoard {
     this.item = null;
     this.currentStrokeIdx = 0;
     this.freeDraw = false;
-    this.speed = 'slow'; // 'slow' | 'normal' | 'fast'
+    this.speed = 'fast'; // 'slow' | 'normal' | 'fast'
     this.color = '#FF595E';
     this.rainbowHue = 0;
 
@@ -197,16 +197,12 @@ export class TracingBoard {
         ctx.lineWidth = brush * 1.15;
         this._strokePath(ctx, pts);
       } else if (idx === this.currentStrokeIdx) {
-        // Current active stroke: clear soft track + dashed guide
+        // Current active stroke: soft track + non-overlapping evenly spaced dots
         ctx.strokeStyle = 'rgba(255, 159, 28, 0.16)';
         ctx.lineWidth = brush * 1.25;
         this._strokePath(ctx, pts);
 
-        ctx.strokeStyle = '#CFC3B0';
-        ctx.lineWidth = Math.max(4, brush * 0.22);
-        ctx.setLineDash([12, 12]);
-        this._strokePath(ctx, pts);
-        ctx.setLineDash([]);
+        this._drawDottedGuide(ctx, pts, brush);
 
         // Pulsing Start Dot
         const start = pts[0];
@@ -267,6 +263,23 @@ export class TracingBoard {
       ctx.lineTo(pts[i].x, pts[i].y);
     }
     ctx.stroke();
+  }
+
+  _drawDottedGuide(ctx, pts, brush) {
+    const step = Math.max(14, brush * 0.72);
+    const minGap = step * 0.78;
+    const dotR = Math.max(2.6, brush * 0.14);
+    const sampled = samplePolyline(pts, step);
+    const placed = [];
+
+    ctx.fillStyle = '#BFB29E';
+    for (const p of sampled) {
+      if (placed.some((q) => dist(p, q) < minGap)) continue;
+      placed.push(p);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, dotR, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   _getPointerPos(e) {

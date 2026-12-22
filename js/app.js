@@ -15,7 +15,7 @@ const state = {
   itemIdx: 0,
   abcLower: false,
   autoDemo: true,
-  speedIdx: 0,
+  speedIdx: 2, // Default: Fast (▶▶▶)
   colorHex: CRAYON_COLORS[0].hex,
   stars: 0,
   completedIds: new Set()
@@ -72,8 +72,25 @@ const els = {
   speedIcon: document.getElementById('speedIcon'),
   speedLabel: document.getElementById('speedLabel'),
   clearBtn: document.getElementById('clearBtn'),
+  nextBottomBtn: document.getElementById('nextBottomBtn'),
   starBadge: document.getElementById('starBadge'),
+  meBtn: document.getElementById('meBtn'),
+  meModal: document.getElementById('meModal'),
+  closeMeBtn: document.getElementById('closeMeBtn'),
+  meShareBtn: document.getElementById('meShareBtn'),
+  settingsProfileCard: document.getElementById('settingsProfileCard'),
   shareBtn: document.getElementById('shareBtn'),
+  shareModal: document.getElementById('shareModal'),
+  closeShareBtn: document.getElementById('closeShareBtn'),
+  shNativeBtn: document.getElementById('shNativeBtn'),
+  shIgBtn: document.getElementById('shIgBtn'),
+  shXhsBtn: document.getElementById('shXhsBtn'),
+  shWaLink: document.getElementById('shWaLink'),
+  shLineLink: document.getElementById('shLineLink'),
+  shFbLink: document.getElementById('shFbLink'),
+  shTgLink: document.getElementById('shTgLink'),
+  shCopyBtn: document.getElementById('shCopyBtn'),
+  shareUrlText: document.getElementById('shareUrlText'),
   settingsBtn: document.getElementById('settingsBtn'),
   settingsModal: document.getElementById('settingsModal'),
   closeSettingsBtn: document.getElementById('closeSettingsBtn'),
@@ -83,6 +100,7 @@ const els = {
   musicStatus: document.getElementById('musicStatus'),
   soundBtn: document.getElementById('soundBtn'),
   soundStatus: document.getElementById('soundStatus'),
+  settingsShareBtn: document.getElementById('settingsShareBtn'),
   resetStarsBtn: document.getElementById('resetStarsBtn'),
   toastMsg: document.getElementById('toastMsg'),
   fullscreenBtn: document.getElementById('fullscreenBtn'),
@@ -296,7 +314,10 @@ function runWatchDemo() {
   );
 }
 
+let autoDemoTimer = null;
+
 function loadCurrentItem() {
+  clearTimeout(autoDemoTimer);
   els.celebrateBanner.classList.add('hidden');
   const cat = CATEGORIES[state.catIdx];
   const item = getCurrentItems()[state.itemIdx];
@@ -319,7 +340,15 @@ function loadCurrentItem() {
   board.loadItem(item);
   renderStrokeDots();
   if (state.autoDemo) {
-    runWatchDemo();
+    if (cat.id === 'chinese') {
+      // Speak the Chinese word first, then start the stroke-by-stroke demo
+      sound.speak(item.speakText, cat.lang, item.id);
+      autoDemoTimer = setTimeout(() => {
+        runWatchDemo();
+      }, 1150);
+    } else {
+      runWatchDemo();
+    }
   } else {
     sound.speak(item.speakText, cat.lang, item.id);
   }
@@ -343,6 +372,11 @@ els.nextBtn.addEventListener('click', () => {
   goStep(1);
 });
 
+els.nextBottomBtn.addEventListener('click', () => {
+  sound.playTap();
+  goStep(1);
+});
+
 els.celebrateNextBtn.addEventListener('click', () => {
   sound.playTap();
   goStep(1);
@@ -362,8 +396,13 @@ els.caseToggleBtn.addEventListener('click', () => {
 });
 
 els.demoBtn.addEventListener('click', () => {
+  clearTimeout(autoDemoTimer);
   sound.playTap();
   runWatchDemo();
+});
+
+document.getElementById('drawCanvas').addEventListener('pointerdown', () => {
+  clearTimeout(autoDemoTimer);
 });
 
 els.speedBtn.addEventListener('click', () => {
@@ -396,26 +435,91 @@ els.settingsModal.addEventListener('click', (e) => {
   }
 });
 
-els.shareBtn.addEventListener('click', async () => {
+function openShareModal() {
   sound.playTap();
-  const shareData = {
-    title: 'Little Writing · 小小写字',
-    text: 'Fun finger-tracing & writing app for kids!',
-    url: window.location.href
-  };
+  const url = window.location.href;
+  const text = 'Little Writing · 小小写字 — Fun finger-tracing & writing app for kids!';
+  const u = encodeURIComponent(url);
+  const t = encodeURIComponent(text);
+
+  els.shWaLink.href = `https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`;
+  els.shLineLink.href = `https://social-plugins.line.me/lineit/share?url=${u}`;
+  els.shFbLink.href = `https://www.facebook.com/sharer/sharer.php?u=${u}`;
+  els.shTgLink.href = `https://t.me/share/url?url=${u}&text=${t}`;
+  els.shareUrlText.textContent = url;
+
   if (navigator.share) {
-    try {
-      await navigator.share(shareData);
-      return;
-    } catch {}
+    els.shNativeBtn.classList.remove('hidden');
+  } else {
+    els.shNativeBtn.classList.add('hidden');
   }
+  els.shareModal.classList.remove('hidden');
+}
+
+els.meBtn.addEventListener('click', () => {
+  sound.playTap();
+  els.meModal.classList.remove('hidden');
+});
+
+els.settingsProfileCard.addEventListener('click', () => {
+  sound.playTap();
+  els.settingsModal.classList.add('hidden');
+  els.meModal.classList.remove('hidden');
+});
+
+els.closeMeBtn.addEventListener('click', () => {
+  sound.playTap();
+  els.meModal.classList.add('hidden');
+});
+
+els.meModal.addEventListener('click', (e) => {
+  if (e.target === els.meModal) els.meModal.classList.add('hidden');
+});
+
+els.meShareBtn.addEventListener('click', () => {
+  els.meModal.classList.add('hidden');
+  openShareModal();
+});
+
+els.shareBtn.addEventListener('click', openShareModal);
+els.settingsShareBtn.addEventListener('click', () => {
+  els.settingsModal.classList.add('hidden');
+  openShareModal();
+});
+
+els.closeShareBtn.addEventListener('click', () => {
+  sound.playTap();
+  els.shareModal.classList.add('hidden');
+});
+
+els.shareModal.addEventListener('click', (e) => {
+  if (e.target === els.shareModal) els.shareModal.classList.add('hidden');
+});
+
+els.shNativeBtn.addEventListener('click', async () => {
+  if (!navigator.share) return;
+  try {
+    await navigator.share({
+      title: 'Little Writing · 小小写字',
+      text: 'Fun finger-tracing & writing app for kids!',
+      url: window.location.href
+    });
+  } catch {}
+});
+
+async function copyShareLink(toastText) {
+  sound.playTap();
   try {
     await navigator.clipboard.writeText(window.location.href);
-    showToast('Link copied! Share it with friends');
+    showToast(toastText);
   } catch {
     showToast('Copy the URL from your browser to share');
   }
-});
+}
+
+els.shIgBtn.addEventListener('click', () => copyShareLink('Link copied! Paste in Instagram'));
+els.shXhsBtn.addEventListener('click', () => copyShareLink('Link copied! Paste in 小红书'));
+els.shCopyBtn.addEventListener('click', () => copyShareLink('Link copied! Share it with friends'));
 
 els.autoDemoBtn.addEventListener('click', () => {
   sound.playTap();

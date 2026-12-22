@@ -4,7 +4,7 @@ class SoundEngine {
   constructor() {
     this.enabled = true;
     this.musicEnabled = true;
-    this.speed = 'slow'; // 'slow' | 'normal' | 'fast'
+    this.speed = 'fast'; // 'slow' | 'normal' | 'fast'
     this.ctx = null;
     this.musicTimer = null;
     this.musicStep = 0;

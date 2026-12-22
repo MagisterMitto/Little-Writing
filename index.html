@@ -9,6 +9,8 @@
   <meta name="apple-mobile-web-app-title" content="Little Writing" />
   <meta name="theme-color" content="#FFF9EE" />
   <title>Little Writing · 小小写字</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23FF8A5B'/%3E%3Ctext x='96' y='125' font-size='100' text-anchor='middle'%3E%E2%9C%8F%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23FF8A5B'/%3E%3Ctext x='96' y='125' font-size='100' text-anchor='middle'%3E%E2%9C%8F%EF%B8%8F%3C/text%3E%3C/svg%3E" />
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -27,11 +29,14 @@
       <nav class="category-tabs" id="categoryTabs" aria-label="Categories"></nav>
 
       <div class="top-actions">
+        <button class="avatar-btn" id="meBtn" aria-label="About Jack" title="Hi, I'm Jack!">
+          <img src="img/jack-avatar.png" alt="Jack" />
+        </button>
         <button class="star-badge" id="starBadge" title="Stars earned (tap to manage)">
           <span class="star-icon">⭐</span>
           <span id="starCount">0</span>
         </button>
-        <button class="icon-btn" id="shareBtn" aria-label="Share App" title="Share">
+        <button class="icon-btn share-top-btn" id="shareBtn" aria-label="Share App" title="Share">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
             <polyline points="16 6 12 2 8 6"/>
@@ -93,15 +98,12 @@
 
           <div class="action-buttons">
             <button class="action-btn btn-demo" id="demoBtn" title="Watch how to write">
-              <svg class="btn-svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
-                <circle cx="12" cy="12" r="10" fill="#FF9F1C"/>
-                <polygon points="10,7.5 17,12 10,16.5" fill="#FFFFFF"/>
-              </svg>
+              <span>✏️</span>
               <span class="btn-text">Watch</span>
             </button>
             <button class="action-btn btn-speed" id="speedBtn" title="Change Draw & Sound Speed">
-              <span class="speed-arrows" id="speedIcon">▶</span>
-              <span class="btn-text" id="speedLabel">Slow</span>
+              <span class="speed-arrows" id="speedIcon">▶▶▶</span>
+              <span class="btn-text" id="speedLabel">Fast</span>
             </button>
             <button class="action-btn btn-clear" id="clearBtn" title="Erase drawing">
               <svg class="btn-svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
@@ -110,6 +112,13 @@
                 <path d="M4 19 L14 19" stroke="#4DA8FF" stroke-width="2.4" stroke-linecap="round"/>
               </svg>
               <span class="btn-text">Erase</span>
+            </button>
+            <button class="action-btn btn-next" id="nextBottomBtn" title="Next">
+              <svg class="btn-svg" viewBox="0 0 24 24" width="22" height="22" fill="none">
+                <circle cx="12" cy="12" r="10" fill="#43C67A"/>
+                <polygon points="10,7.5 17,12 10,16.5" fill="#FFFFFF"/>
+              </svg>
+              <span class="btn-text">Next</span>
             </button>
           </div>
         </div>
@@ -137,11 +146,60 @@
           <span>🔊 Voice &amp; Sounds</span>
           <span class="setting-pill" id="soundStatus">ON</span>
         </button>
+        <button class="setting-row" id="settingsShareBtn">
+          <span>📤 Share Little Writing</span>
+          <span class="setting-pill">Share</span>
+        </button>
         <button class="setting-row danger" id="resetStarsBtn">
           <span>🔄 Restart Stars &amp; Progress</span>
           <span class="setting-pill danger" id="resetStarsLabel">Reset</span>
         </button>
       </div>
+      <div class="profile-card" id="settingsProfileCard" role="button" tabindex="0">
+        <img class="profile-avatar-img" src="img/jack-avatar.png" alt="Jack" />
+        <div class="profile-info">
+          <div class="profile-name">Hi, I'm Jack! 👋</div>
+          <div class="profile-sub">Little Writing · 小小写字</div>
+        </div>
+      </div>
+      <div class="copyright-footer">© 2026 Jack (MagisterMitto). Drawings, music and game design: all rights reserved.</div>
+    </div>
+  </div>
+
+  <!-- About Jack Modal (like Little Words) -->
+  <div class="modal-backdrop hidden" id="meModal" role="dialog" aria-modal="true" aria-labelledby="meTitle">
+    <div class="modal-card me-modal-card">
+      <img class="me-avatar" src="img/jack-avatar.png" alt="Jack's drawing of himself" />
+      <h2 id="meTitle" class="me-title">Hi, I'm Jack! 👋 <span>我是 Jack！</span></h2>
+      <p class="me-text">I made Little Writing for my family and yours: free, no ads, for kids learning Chinese, ABC, Numbers &amp; Shapes.</p>
+      <button class="setting-row share-highlight" id="meShareBtn">
+        <span>📤 Share the app</span>
+        <span class="setting-pill">Share</span>
+      </button>
+      <p class="copyright-footer">© 2026 Jack (MagisterMitto). Drawings, music and game design: all rights reserved.</p>
+      <button class="modal-close-wide" id="closeMeBtn">✕ Close</button>
+    </div>
+  </div>
+
+  <!-- Share Modal (like Little Words) -->
+  <div class="modal-backdrop hidden" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="shareTitle">📤 Share with friends</h2>
+        <button class="icon-btn" id="closeShareBtn" aria-label="Close Share">✕</button>
+      </div>
+      <p class="share-desc">Free for every family. Send the link to friends, family or your child's teacher.</p>
+      <div class="share-grid">
+        <button class="share-chip sh-native hidden" id="shNativeBtn">📲 Share…</button>
+        <button class="share-chip sh-ig" id="shIgBtn">Instagram</button>
+        <button class="share-chip sh-xhs" id="shXhsBtn">小红书</button>
+        <a class="share-chip sh-wa" id="shWaLink" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="share-chip sh-line" id="shLineLink" target="_blank" rel="noopener">LINE</a>
+        <a class="share-chip sh-fb" id="shFbLink" target="_blank" rel="noopener">Facebook</a>
+        <a class="share-chip sh-tg" id="shTgLink" target="_blank" rel="noopener">Telegram</a>
+        <button class="share-chip sh-copy" id="shCopyBtn">🔗 Copy link</button>
+      </div>
+      <p class="share-url-text" id="shareUrlText"></p>
     </div>
   </div>
 
