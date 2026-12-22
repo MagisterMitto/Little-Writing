@@ -27,19 +27,31 @@ class SoundEngine {
   _pickKidsVoice(lang) {
     if (!this.voices.length) this._loadVoices();
     const prefix = lang.toLowerCase().slice(0, 2);
+
+    // Exclude Apple Eloquence / novelty cartoon voices on iPadOS/macOS (Eddy, Flo, Reed, etc.)
+    const excluded = [
+      'eddy', 'flo', 'grandma', 'grandpa', 'reed', 'rocko', 'sandy', 'shelley',
+      'albert', 'bad news', 'bahh', 'bells', 'boing', 'bubbles', 'cellos',
+      'good news', 'jester', 'junior', 'kathy', 'organ', 'ralph', 'superstar',
+      'trinoids', 'whisper', 'wobble', 'zarvox', 'fred'
+    ];
+    const isClean = (v) => !excluded.some((bad) => v.name.toLowerCase().includes(bad));
+
     // For Chinese, strictly use Mandarin (zh-CN / zh-TW) and exclude Cantonese (zh-HK)
-    const matching = prefix === 'zh'
+    const matching = (prefix === 'zh'
       ? this.voices.filter((v) => {
           const l = v.lang.toLowerCase();
           return l.startsWith('zh-cn') || l.startsWith('zh-tw') || l === 'zh';
         })
-      : this.voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
+      : this.voices.filter((v) => v.lang.toLowerCase().startsWith(prefix))
+    ).filter(isClean);
+
     if (!matching.length) return null;
 
     const preferredNames =
       prefix === 'zh'
-        ? ['google 普通话', 'google 國語', 'google', 'xiaoyi', 'xiaoxiao', 'ting-ting', 'tingting', 'meijia', 'natural']
-        : ['google us english', 'google', 'ana', 'aria', 'jenny', 'natural', 'samantha', 'karen', 'siri'];
+        ? ['google 普通话', 'google 國語', 'google', 'xiaoyi', 'xiaoxiao', 'tingting', 'ting-ting', 'meijia', 'yu-shu', 'li-mu', 'natural']
+        : ['google us english', 'google', 'ana', 'aria', 'jenny', 'natural', 'samantha', 'nicky', 'karen', 'siri'];
 
     for (const key of preferredNames) {
       const found = matching.find((v) => v.name.toLowerCase().includes(key));
@@ -200,8 +212,15 @@ class SoundEngine {
   speak(text, lang = 'en-US') {
     if (!this.enabled || !('speechSynthesis' in window) || !text) return;
     try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
+      // On iOS/iPadOS, single uppercase letters (e.g. "A") are read as "capital A";
+      // lowercasing single A-Z letters makes it speak just the letter name.
+      const spoken = lang.toLowerCase().startsWith('en') && /^[A-Z]$/.test(text)
+        ? text.toLowerCase()
+        : text;
+      const utter = new SpeechSynthesisUtterance(spoken);
       utter.lang = lang;
       const voice = this._pickKidsVoice(lang);
       if (voice) utter.voice = voice;

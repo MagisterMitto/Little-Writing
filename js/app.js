@@ -63,6 +63,7 @@ const els = {
   autoDemoBtn: document.getElementById('autoDemoBtn'),
   musicBtn: document.getElementById('musicBtn'),
   soundBtn: document.getElementById('soundBtn'),
+  fullscreenBtn: document.getElementById('fullscreenBtn'),
   starCount: document.getElementById('starCount'),
   celebrateBanner: document.getElementById('celebrateBanner'),
   celebrateText: document.getElementById('celebrateText'),
@@ -320,6 +321,19 @@ els.soundBtn.addEventListener('click', () => {
   els.soundBtn.classList.toggle('muted', !sound.enabled);
   if (sound.enabled) sound.playTap();
 });
+
+if (document.documentElement.requestFullscreen) {
+  els.fullscreenBtn.addEventListener('click', () => {
+    sound.playTap();
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+} else {
+  els.fullscreenBtn.style.display = 'none';
+}
 
 // Start background music on first user tap (required by iPad/browser autoplay policy)
 document.addEventListener('pointerdown', () => {
