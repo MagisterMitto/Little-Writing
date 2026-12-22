@@ -373,11 +373,55 @@ els.speedBtn.addEventListener('click', () => {
   applySpeed();
 });
 
+els.settingsBtn.addEventListener('click', () => {
+  sound.playTap();
+  renderSettingsUI();
+  els.settingsModal.classList.remove('hidden');
+});
+
+els.starBadge.addEventListener('click', () => {
+  sound.playTap();
+  renderSettingsUI();
+  els.settingsModal.classList.remove('hidden');
+});
+
+els.closeSettingsBtn.addEventListener('click', () => {
+  sound.playTap();
+  els.settingsModal.classList.add('hidden');
+});
+
+els.settingsModal.addEventListener('click', (e) => {
+  if (e.target === els.settingsModal) {
+    els.settingsModal.classList.add('hidden');
+  }
+});
+
+els.shareBtn.addEventListener('click', async () => {
+  sound.playTap();
+  const shareData = {
+    title: 'Little Writing · 小小写字',
+    text: 'Fun finger-tracing & writing app for kids!',
+    url: window.location.href
+  };
+  if (navigator.share) {
+    try {
+      await navigator.share(shareData);
+      return;
+    } catch {}
+  }
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    showToast('Link copied! Share it with friends');
+  } catch {
+    showToast('Copy the URL from your browser to share');
+  }
+});
+
 els.autoDemoBtn.addEventListener('click', () => {
   sound.playTap();
   state.autoDemo = !state.autoDemo;
   saveProgress();
-  renderAutoDemoBtn();
+  renderSettingsUI();
   if (!state.autoDemo) {
     board.stopDemo();
   }
@@ -391,17 +435,40 @@ els.clearBtn.addEventListener('click', () => {
 });
 
 els.musicBtn.addEventListener('click', () => {
-  const on = sound.toggleMusic();
-  els.musicBtn.textContent = on ? '🎵' : '🎶';
-  els.musicBtn.classList.toggle('muted', !on);
+  sound.toggleMusic();
+  renderSettingsUI();
   sound.playTap();
 });
 
 els.soundBtn.addEventListener('click', () => {
   sound.enabled = !sound.enabled;
-  els.soundBtn.textContent = sound.enabled ? '🔊' : '🔇';
-  els.soundBtn.classList.toggle('muted', !sound.enabled);
+  renderSettingsUI();
   if (sound.enabled) sound.playTap();
+});
+
+let resetConfirmTimer = null;
+els.resetStarsBtn.addEventListener('click', () => {
+  sound.playTap();
+  if (els.resetStarsBtn.dataset.confirm !== '1') {
+    els.resetStarsBtn.dataset.confirm = '1';
+    document.getElementById('resetStarsLabel').textContent = 'Tap again';
+    clearTimeout(resetConfirmTimer);
+    resetConfirmTimer = setTimeout(() => {
+      els.resetStarsBtn.dataset.confirm = '';
+      document.getElementById('resetStarsLabel').textContent = 'Reset';
+    }, 3000);
+    return;
+  }
+
+  els.resetStarsBtn.dataset.confirm = '';
+  document.getElementById('resetStarsLabel').textContent = 'Reset';
+  state.stars = 0;
+  state.completedIds.clear();
+  saveProgress();
+  renderStars();
+  renderItemStrip();
+  els.settingsModal.classList.add('hidden');
+  showToast('Stars restarted to 0 ⭐');
 });
 
 const rootEl = document.documentElement;
