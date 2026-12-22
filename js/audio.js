@@ -4,10 +4,13 @@ class SoundEngine {
   constructor() {
     this.enabled = true;
     this.musicEnabled = true;
+    this.speed = 'slow'; // 'slow' | 'normal' | 'fast'
     this.ctx = null;
     this.musicTimer = null;
     this.musicStep = 0;
     this.voices = [];
+    this.currentAudio = null;
+    this.missingClips = new Set();
     this.currentAudio = null;
 
     if ('speechSynthesis' in window) {
@@ -21,6 +24,8 @@ class SoundEngine {
       this.voices = window.speechSynthesis.getVoices() || [];
     } catch {
       this.voices = [];
+    this.currentAudio = null;
+    this.missingClips = new Set();
     }
   }
 
@@ -71,6 +76,21 @@ class SoundEngine {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  setSpeed(speed) {
+    this.speed = speed;
+  }
+
+  _getSpeedRates(text, lang) {
+    const isZhMulti = lang.toLowerCase().startsWith('zh') && text.length > 1;
+    if (this.speed === 'slow') {
+      return { mp3: isZhMulti ? 0.72 : 0.82, tts: isZhMulti ? 0.65 : 0.78 };
+    }
+    if (this.speed === 'fast') {
+      return { mp3: isZhMulti ? 1.0 : 1.12, tts: isZhMulti ? 0.98 : 1.08 };
+    }
+    return { mp3: isZhMulti ? 0.85 : 0.96, tts: isZhMulti ? 0.80 : 0.94 };
   }
 
   // Call on first user gesture so iPad/Chrome allows Web Audio playback
@@ -209,7 +229,40 @@ class SoundEngine {
     osc.stop(now + 0.14);
   }
 
-  speak(text, lang = 'en-US') {
+  speak(text, lang = 'en-US', clipKey = null) {
+    if (!this.enabled || !text) return;
+
+    if (this.currentAudio) {
+      try {
+        this.currentAudio.pause();
+        this.currentAudio.currentTime = 0;
+      } catch {}
+      this.currentAudio = null;
+    }
+
+    // Like LittleWord: play bundled MP3 clip first if present in audio/, else fall back to speechSynthesis
+    if (clipKey && !this.missingClips.has(clipKey)) {
+      const audio = new Audio(`./audio/${encodeURIComponent(clipKey)}.mp3`);
+      audio.playbackRate = this._getSpeedRates(text, lang).mp3;
+      this.currentAudio = audio;
+      audio.addEventListener(
+        'error',
+        () => {
+          this.missingClips.add(clipKey);
+          this._speakTTS(text, lang);
+        },
+        { once: true }
+      );
+      audio.play().catch(() => {
+        this._speakTTS(text, lang);
+      });
+      return;
+    }
+
+    this._speakTTS(text, lang);
+  }
+
+  _speakTTS(text, lang = 'en-US') {
     if (!this.enabled || !('speechSynthesis' in window) || !text) return;
     try {
       if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
@@ -225,8 +278,7 @@ class SoundEngine {
       const voice = this._pickKidsVoice(lang);
       if (voice) utter.voice = voice;
 
-      // Original default rate & pitch for clear Google Chrome / browser voice
-      utter.rate = 1.0;
+      utter.rate = this._getSpeedRates(text, lang).tts;
       utter.pitch = 1.0;
       window.speechSynthesis.speak(utter);
     } catch {
