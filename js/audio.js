@@ -27,14 +27,19 @@ class SoundEngine {
   _pickKidsVoice(lang) {
     if (!this.voices.length) this._loadVoices();
     const prefix = lang.toLowerCase().slice(0, 2);
-    const matching = this.voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
+    // For Chinese, strictly use Mandarin (zh-CN / zh-TW) and exclude Cantonese (zh-HK)
+    const matching = prefix === 'zh'
+      ? this.voices.filter((v) => {
+          const l = v.lang.toLowerCase();
+          return l.startsWith('zh-cn') || l.startsWith('zh-tw') || l === 'zh';
+        })
+      : this.voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
     if (!matching.length) return null;
 
-    // Prefer genuine child/natural voices (e.g., Microsoft Ana on Windows/Edge, Natural/Online, Siri/Samantha on iPad)
     const preferredNames =
       prefix === 'zh'
-        ? ['xiaoyi', 'xiaoxiao', 'natural', 'ting-ting', 'tingting', 'meijia', 'sin-ji', 'google']
-        : ['ana', 'aria', 'jenny', 'natural', 'online', 'samantha', 'karen', 'nicky', 'google us english', 'siri'];
+        ? ['google 普通话', 'google 國語', 'google', 'xiaoyi', 'xiaoxiao', 'ting-ting', 'tingting', 'meijia', 'natural']
+        : ['google us english', 'google', 'ana', 'aria', 'jenny', 'natural', 'samantha', 'karen', 'siri'];
 
     for (const key of preferredNames) {
       const found = matching.find((v) => v.name.toLowerCase().includes(key));
@@ -193,39 +198,6 @@ class SoundEngine {
   }
 
   speak(text, lang = 'en-US') {
-    if (!this.enabled || !text) return;
-
-    if (this.currentAudio) {
-      try {
-        this.currentAudio.pause();
-        this.currentAudio.currentTime = 0;
-      } catch {}
-      this.currentAudio = null;
-    }
-    if ('speechSynthesis' in window) {
-      try { window.speechSynthesis.cancel(); } catch {}
-    }
-
-    // Primary: Google Translate TTS (accurate Mandarin tones including 3rd tone 撇, and clear English)
-    const tl = lang.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en';
-    const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${tl}&q=${encodeURIComponent(text)}`;
-    const audio = new Audio();
-    audio.referrerPolicy = 'no-referrer';
-    audio.src = url;
-    this.currentAudio = audio;
-
-    let fellBack = false;
-    const fallback = () => {
-      if (fellBack) return;
-      fellBack = true;
-      this._speakFallback(text, lang);
-    };
-
-    audio.addEventListener('error', fallback, { once: true });
-    audio.play().catch(fallback);
-  }
-
-  _speakFallback(text, lang = 'en-US') {
     if (!this.enabled || !('speechSynthesis' in window) || !text) return;
     try {
       window.speechSynthesis.cancel();
@@ -234,13 +206,9 @@ class SoundEngine {
       const voice = this._pickKidsVoice(lang);
       if (voice) utter.voice = voice;
 
-      if (lang.toLowerCase().startsWith('en')) {
-        utter.rate = 0.88;
-        utter.pitch = 1.1;
-      } else {
-        utter.rate = 0.78;
-        utter.pitch = 1.0;
-      }
+      // Original default rate & pitch for clear Google Chrome / browser voice
+      utter.rate = 1.0;
+      utter.pitch = 1.0;
       window.speechSynthesis.speak(utter);
     } catch {
       // Ignore speech errors on unsupported browsers

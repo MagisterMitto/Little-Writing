@@ -1,4 +1,5 @@
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 
@@ -16,7 +17,29 @@ const MIME_TYPES = {
 };
 
 const server = http.createServer((req, res) => {
-  const cleanUrl = (req.url || '/').split('?')[0];
+  const parsedUrl = new URL(req.url || '/', `http://localhost:${PORT}`);
+  const cleanUrl = parsedUrl.pathname;
+
+  // Local TTS proxy so PC browser gets real Google Translate audio without ORB/CORS blocks
+  if (cleanUrl === '/tts') {
+    const q = parsedUrl.searchParams.get('q') || '';
+    const tl = parsedUrl.searchParams.get('tl') || 'en';
+    const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(tl)}&q=${encodeURIComponent(q)}`;
+    https
+      .get(ttsUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } }, (proxyRes) => {
+        res.writeHead(proxyRes.statusCode || 200, {
+          'Content-Type': proxyRes.headers['content-type'] || 'audio/mpeg',
+          'Cache-Control': 'public, max-age=86400'
+        });
+        proxyRes.pipe(res);
+      })
+      .on('error', () => {
+        res.writeHead(502);
+        res.end('TTS unavailable');
+      });
+    return;
+  }
+
   let filePath = path.join(ROOT, cleanUrl === '/' ? 'index.html' : cleanUrl);
 
   if (!filePath.startsWith(ROOT)) {
