@@ -1,4 +1,4 @@
-const CACHE_NAME = 'little-writing-v2';
+const CACHE_NAME = 'little-writing-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,8 @@ const ASSETS = [
   './js/data.js',
   './js/audio.js',
   './js/canvas.js',
-  './js/app.js'
+  './js/app.js',
+  './audio/clips.json'
 ];
 
 self.addEventListener('install', (event) => {

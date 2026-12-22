@@ -144,7 +144,6 @@ const board = new TracingBoard({
       : ['Great Job!', 'Super Star!', 'Awesome!', 'Yay!'];
     els.celebrateText.textContent = cheers[Math.floor(Math.random() * cheers.length)];
     els.celebrateBanner.classList.remove('hidden');
-    sound.speak(item.speakText, cat.lang, item.id);
   }
 });
 

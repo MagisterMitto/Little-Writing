@@ -1,4 +1,5 @@
-// Kids-friendly Web Audio API sound effects, LittleWord-style background music, & Speech Synthesis
+// Kids-friendly Web Audio API sound effects, LittleWord-style background music,
+// pre-recorded LittleWord clips (audio/clips.json), & iOS/Android-safe Speech Synthesis fallback.
 
 class SoundEngine {
   constructor() {
@@ -8,15 +9,33 @@ class SoundEngine {
     this.ctx = null;
     this.musicTimer = null;
     this.musicStep = 0;
+    this.ducked = false;
     this.voices = [];
     this.currentAudio = null;
-    this.missingClips = new Set();
-    this.currentAudio = null;
+    this.clips = { zh: {}, en: {} };
+    this.sayToken = 0;
+
+    // Load bundled LittleWord-style data-URI MP3 clips
+    fetch('./audio/clips.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && (data.zh || data.en)) {
+          this.clips = { zh: data.zh || {}, en: data.en || {} };
+        }
+      })
+      .catch(() => {});
 
     if ('speechSynthesis' in window) {
       this._loadVoices();
       window.speechSynthesis.onvoiceschanged = () => this._loadVoices();
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (this.ctx) {
+        if (document.hidden) this.ctx.suspend().catch(() => {});
+        else if (this.musicEnabled) this.ctx.resume().catch(() => {});
+      }
+    });
   }
 
   _loadVoices() {
@@ -24,8 +43,6 @@ class SoundEngine {
       this.voices = window.speechSynthesis.getVoices() || [];
     } catch {
       this.voices = [];
-    this.currentAudio = null;
-    this.missingClips = new Set();
     }
   }
 
@@ -33,7 +50,6 @@ class SoundEngine {
     if (!this.voices.length) this._loadVoices();
     const prefix = lang.toLowerCase().slice(0, 2);
 
-    // Exclude Apple Eloquence / novelty cartoon voices on iPadOS/macOS (Eddy, Flo, Reed, etc.)
     const excluded = [
       'eddy', 'flo', 'grandma', 'grandpa', 'reed', 'rocko', 'sandy', 'shelley',
       'albert', 'bad news', 'bahh', 'bells', 'boing', 'bubbles', 'cellos',
@@ -42,21 +58,20 @@ class SoundEngine {
     ];
     const isClean = (v) => !excluded.some((bad) => v.name.toLowerCase().includes(bad));
 
-    // For Chinese, strictly use Mandarin (zh-CN / zh-TW) and exclude Cantonese (zh-HK)
     const matching = (prefix === 'zh'
       ? this.voices.filter((v) => {
-          const l = v.lang.toLowerCase();
+          const l = v.lang.toLowerCase().replace('_', '-');
           return l.startsWith('zh-cn') || l.startsWith('zh-tw') || l === 'zh';
         })
-      : this.voices.filter((v) => v.lang.toLowerCase().startsWith(prefix))
+      : this.voices.filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith(prefix))
     ).filter(isClean);
 
     if (!matching.length) return null;
 
     const preferredNames =
       prefix === 'zh'
-        ? ['google 普通话', 'google 國語', 'google', 'xiaoyi', 'xiaoxiao', 'tingting', 'ting-ting', 'meijia', 'yu-shu', 'li-mu', 'natural']
-        : ['google us english', 'google', 'ana', 'aria', 'jenny', 'natural', 'samantha', 'nicky', 'karen', 'siri'];
+        ? ['google 普通话', 'google 國語', 'hsiaoyu', 'hsiaochen', 'xiaoyi', 'xiaoxiao', 'tingting', 'ting-ting', 'meijia', 'mei-jia', 'yating', 'natural']
+        : ['google us english', 'ana', 'aria', 'jenny', 'natural', 'samantha', 'nicky', 'karen', 'siri'];
 
     for (const key of preferredNames) {
       const found = matching.find((v) => v.name.toLowerCase().includes(key));
@@ -93,7 +108,6 @@ class SoundEngine {
     return { mp3: isZhMulti ? 0.85 : 0.96, tts: isZhMulti ? 0.80 : 0.94 };
   }
 
-  // Call on first user gesture so iPad/Chrome allows Web Audio playback
   unlockAndStartMusic() {
     this._ensureCtx();
     if (this.musicEnabled && !this.musicTimer) {
@@ -106,12 +120,11 @@ class SoundEngine {
     const ctx = this._ensureCtx();
     if (!ctx) return;
 
-    // Warm, cozy C-major pentatonic marimba melody (C4–A4 octave, gentle on ears)
     const melody = [
-      261.63, 329.63, 392.00, 329.63, // C4 E4 G4 E4
-      440.00, 392.00, 329.63, 0,      // A4 G4 E4 rest
-      293.66, 329.63, 392.00, 261.63, // D4 E4 G4 C4
-      329.63, 293.66, 261.63, 0       // E4 D4 C4 rest
+      261.63, 329.63, 392.00, 329.63,
+      440.00, 392.00, 329.63, 0,
+      293.66, 329.63, 392.00, 261.63,
+      329.63, 293.66, 261.63, 0
     ];
 
     this.musicTimer = setInterval(() => {
@@ -120,6 +133,7 @@ class SoundEngine {
       this.musicStep += 1;
       if (!freq) return;
 
+      const vol = this.ducked ? 0.012 : 0.036;
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -127,7 +141,7 @@ class SoundEngine {
       osc.frequency.setValueAtTime(freq, now);
 
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.038, now + 0.03);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.03);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
 
       osc.connect(gain).connect(this.ctx.destination);
@@ -159,7 +173,7 @@ class SoundEngine {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const scale = [783.99, 880.0, 1046.5, 1174.66, 1318.51]; // G5 A5 C6 D6 E6
+    const scale = [783.99, 880.0, 1046.5, 1174.66, 1318.51];
     const base = scale[Math.floor(Math.random() * scale.length)];
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -229,8 +243,9 @@ class SoundEngine {
     osc.stop(now + 0.14);
   }
 
-  speak(text, lang = 'en-US', clipKey = null) {
+  speak(text, lang = 'en-US') {
     if (!this.enabled || !text) return;
+    const tok = ++this.sayToken;
 
     if (this.currentAudio) {
       try {
@@ -240,49 +255,63 @@ class SoundEngine {
       this.currentAudio = null;
     }
 
-    // Like LittleWord: play bundled MP3 clip first if present in audio/, else fall back to speechSynthesis
-    if (clipKey && !this.missingClips.has(clipKey)) {
-      const audio = new Audio(`./audio/${encodeURIComponent(clipKey)}.mp3`);
-      audio.playbackRate = this._getSpeedRates(text, lang).mp3;
-      this.currentAudio = audio;
-      audio.addEventListener(
-        'error',
-        () => {
-          this.missingClips.add(clipKey);
-          this._speakTTS(text, lang);
-        },
-        { once: true }
-      );
-      audio.play().catch(() => {
-        this._speakTTS(text, lang);
+    const l = lang.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+    const clip = this.clips[l]?.[text] || this.clips[l]?.[text.toUpperCase()] || this.clips[l]?.[text.toLowerCase()];
+
+    if (clip) {
+      this.ducked = true;
+      const a = new Audio(clip);
+      const isGooglePie = l === 'zh' && text === '撇';
+      const rate = this._getSpeedRates(text, lang).mp3 * (isGooglePie ? 1.12 : 1);
+      // Match Google Translate 撇 pitch to HsiaoYuNeural (+12%) using LittleWords' preservesPitch=false trick
+      a.preservesPitch = a.mozPreservesPitch = a.webkitPreservesPitch = !isGooglePie;
+      a.defaultPlaybackRate = a.playbackRate = rate;
+      a.onended = a.onerror = () => {
+        if (tok === this.sayToken) this.ducked = false;
+      };
+      this.currentAudio = a;
+      a.play().catch(() => {
+        if (tok === this.sayToken) this.ducked = false;
+        this._speakTTS(text, lang, tok);
       });
       return;
     }
 
-    this._speakTTS(text, lang);
+    this._speakTTS(text, lang, tok);
   }
 
-  _speakTTS(text, lang = 'en-US') {
+  _speakTTS(text, lang = 'en-US', tok = this.sayToken) {
     if (!this.enabled || !('speechSynthesis' in window) || !text) return;
     try {
-      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-        window.speechSynthesis.cancel();
+      const synth = window.speechSynthesis;
+      // Avoid calling cancel() unless actively speaking (calling cancel() when idle silences Android Chrome)
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
       }
-      // On iOS/iPadOS, single uppercase letters (e.g. "A") are read as "capital A";
-      // lowercasing single A-Z letters makes it speak just the letter name.
+      if (synth.paused) {
+        synth.resume();
+      }
+
       const spoken = lang.toLowerCase().startsWith('en') && /^[A-Z]$/.test(text)
         ? text.toLowerCase()
         : text;
       const utter = new SpeechSynthesisUtterance(spoken);
-      utter.lang = lang;
+      utter.lang = lang.toLowerCase().startsWith('zh') ? 'zh-TW' : 'en-US';
       const voice = this._pickKidsVoice(lang);
       if (voice) utter.voice = voice;
 
       utter.rate = this._getSpeedRates(text, lang).tts;
       utter.pitch = 1.0;
-      window.speechSynthesis.speak(utter);
+
+      this.ducked = true;
+      utter.onend = utter.onerror = () => {
+        if (tok === this.sayToken) this.ducked = false;
+      };
+
+      // Brief 40ms yield only if we just cancelled active speech on Android/iOS
+      synth.speak(utter);
     } catch {
-      // Ignore speech errors on unsupported browsers
+      this.ducked = false;
     }
   }
 }

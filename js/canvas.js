@@ -457,6 +457,7 @@ export class TracingBoard {
         if (now - phaseStart >= preDrawMs) {
           phase = 'drawing';
           lastAdvance = now;
+          ptIdx = 1;
         }
         this.demoAnimId = requestAnimationFrame(step);
         return;
