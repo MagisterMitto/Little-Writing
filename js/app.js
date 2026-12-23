@@ -107,6 +107,7 @@ const els = {
   starCount: document.getElementById('starCount'),
   celebrateBanner: document.getElementById('celebrateBanner'),
   celebrateText: document.getElementById('celebrateText'),
+  celebrateRepeatBtn: document.getElementById('celebrateRepeatBtn'),
   celebrateNextBtn: document.getElementById('celebrateNextBtn')
 };
 
@@ -377,6 +378,13 @@ els.nextBtn.addEventListener('click', () => {
 els.nextBottomBtn.addEventListener('click', () => {
   sound.playTap();
   goStep(1);
+});
+
+els.celebrateRepeatBtn.addEventListener('click', () => {
+  sound.playTap();
+  els.celebrateBanner.classList.add('hidden');
+  board.clearDrawing();
+  renderStrokeDots();
 });
 
 els.celebrateNextBtn.addEventListener('click', () => {
