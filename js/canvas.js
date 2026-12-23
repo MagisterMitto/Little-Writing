@@ -441,7 +441,7 @@ export class TracingBoard {
 
     // Multi-stroke freedom for shapes (e.g. Square 1-4 strokes, Triangle 1-3 strokes)
     if (this.item.strokes.length === 1 && maxStrokes > 1) {
-      if (onPathRatio >= 0.90 && this.farOffSamples === 0 && this.coveredSet.size >= 3) {
+      if (onPathRatio >= 0.95 && this.farOffSamples === 0 && this.coveredSet.size >= 3) {
         this.coveredSet.forEach((idx) => this.shapeCoveredSet.add(idx));
         this.shapeStrokeCount += 1;
         this.preStrokeSnapshot = null;
