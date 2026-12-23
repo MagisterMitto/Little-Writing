@@ -698,6 +698,32 @@ html, body {
   color: var(--ink);
 }
 
+.celebrate-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.repeat-big-btn {
+  border: none;
+  background: #FF9F43;
+  color: white;
+  font-family: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  padding: 16px 32px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 6px 0 #D97B22;
+}
+
+.repeat-big-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #D97B22;
+}
+
 .next-big-btn {
   border: none;
   background: #43C67A;
@@ -1074,6 +1100,7 @@ html, body {
     font-size: 1.7rem;
   }
 
+  .repeat-big-btn,
   .next-big-btn {
     font-size: 1.2rem;
     padding: 12px 28px;
