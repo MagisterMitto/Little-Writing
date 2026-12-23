@@ -434,7 +434,7 @@ export class TracingBoard {
     const coverageRatio = this.coveredSet.size / this.activeWaypoints.length;
     const onPathRatio = this.totalStrokeSamples > 0 ? this.onPathSamples / this.totalStrokeSamples : 0;
 
-    if (coverageRatio >= 0.78 && onPathRatio >= 0.80 && this.farOffSamples <= 3) {
+    if (coverageRatio >= 0.85 && onPathRatio >= 0.95 && this.farOffSamples === 0) {
       this.preStrokeSnapshot = null;
       this.currentStrokeIdx += 1;
       if (this.currentStrokeIdx >= this.item.strokes.length) {
