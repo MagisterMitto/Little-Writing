@@ -232,6 +232,7 @@ export const CATEGORIES = [
         iconSvg: '<svg viewBox="0 0 40 40" width="28" height="28"><circle cx="20" cy="20" r="14" fill="#4DA8FF"/></svg>',
         label: 'Circle',
         speakText: 'Circle',
+        maxStrokes: 1,
         strokes: [makeCirclePoints(50, 50, 32, 28)]
       },
       {
@@ -240,6 +241,7 @@ export const CATEGORIES = [
         iconSvg: '<svg viewBox="0 0 40 40" width="28" height="28"><rect x="7" y="7" width="26" height="26" rx="4" fill="#FF7062"/></svg>',
         label: 'Square',
         speakText: 'Square',
+        maxStrokes: 4,
         strokes: [[[22, 22], [78, 22], [78, 78], [22, 78], [22, 22]]]
       },
       {
@@ -248,6 +250,7 @@ export const CATEGORIES = [
         iconSvg: '<svg viewBox="0 0 40 40" width="28" height="28"><rect x="4" y="10" width="32" height="20" rx="3" fill="#1982C4"/></svg>',
         label: 'Rectangle',
         speakText: 'Rectangle',
+        maxStrokes: 4,
         strokes: [[[16, 28], [84, 28], [84, 72], [16, 72], [16, 28]]]
       },
       {
@@ -256,6 +259,7 @@ export const CATEGORIES = [
         iconSvg: '<svg viewBox="0 0 40 40" width="28" height="28"><polygon points="20,6 35,34 5,34" fill="#43C67A"/></svg>',
         label: 'Triangle',
         speakText: 'Triangle',
+        maxStrokes: 3,
         strokes: [[[50, 18], [82, 78], [18, 78], [50, 18]]]
       },
       {
@@ -264,6 +268,7 @@ export const CATEGORIES = [
         iconSvg: '<svg viewBox="0 0 40 40" width="28" height="28"><polygon points="11,10 29,10 36,30 4,30" fill="#FF70A6"/></svg>',
         label: 'Trapezium',
         speakText: 'Trapezium',
+        maxStrokes: 4,
         strokes: [[[32, 24], [68, 24], [84, 76], [16, 76], [32, 24]]]
       },
       {
@@ -272,6 +277,7 @@ export const CATEGORIES = [
         iconSvg: '<svg viewBox="0 0 40 40" width="28" height="28"><polygon points="20,4 24.5,14 35.5,15.2 27.2,22.8 29.6,34 20,28.2 10.4,34 12.8,22.8 4.5,15.2 15.5,14" fill="#FFCA3A"/></svg>',
         label: 'Star',
         speakText: 'Star',
+        maxStrokes: 5,
         strokes: [[[50, 18], [30, 80], [82, 41], [18, 41], [70, 80], [50, 18]]]
       },
       {
@@ -280,6 +286,7 @@ export const CATEGORIES = [
         iconSvg: '<svg viewBox="0 0 40 40" width="28" height="28"><path d="M20 34 C20 34 6 24.5 6 14.5 C6 9.8 9.8 6 14.2 6 C16.9 6 19.1 7.4 20 9.4 C20.9 7.4 23.1 6 25.8 6 C30.2 6 34 9.8 34 14.5 C34 24.5 20 34 20 34 Z" fill="#FF595E"/></svg>',
         label: 'Heart',
         speakText: 'Heart',
+        maxStrokes: 2,
         strokes: [makeHeartPoints(50, 52, 1)]
       },
       {
@@ -288,6 +295,7 @@ export const CATEGORIES = [
         iconSvg: '<svg viewBox="0 0 40 40" width="28" height="28"><polygon points="20,4 34,20 20,36 6,20" fill="#A66CFF"/></svg>',
         label: 'Diamond',
         speakText: 'Diamond',
+        maxStrokes: 4,
         strokes: [[[50, 16], [80, 50], [50, 84], [20, 50], [50, 16]]]
       },
       {
@@ -296,6 +304,7 @@ export const CATEGORIES = [
         iconSvg: '<svg viewBox="0 0 40 40" width="28" height="28"><ellipse cx="20" cy="20" rx="11" ry="15" fill="#FF924C"/></svg>',
         label: 'Oval',
         speakText: 'Oval',
+        maxStrokes: 1,
         strokes: [makeOvalPoints(50, 50, 24, 34, 26)]
       }
     ]

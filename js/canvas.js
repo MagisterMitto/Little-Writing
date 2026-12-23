@@ -45,6 +45,8 @@ export class TracingBoard {
     this.lastPoint = null;
     this.activeWaypoints = [];
     this.coveredSet = new Set();
+    this.shapeCoveredSet = new Set();
+    this.shapeStrokeCount = 0;
     this.totalStrokeSamples = 0;
     this.onPathSamples = 0;
     this.farOffSamples = 0;
@@ -159,6 +161,8 @@ export class TracingBoard {
     this.dCtx.clearRect(0, 0, this.width, this.height);
     if (!this.freeDraw && this.item) {
       this.currentStrokeIdx = 0;
+      this.shapeCoveredSet.clear();
+      this.shapeStrokeCount = 0;
       this.completed = false;
       this._prepareActiveWaypoints();
       this.renderGuide();
@@ -433,6 +437,34 @@ export class TracingBoard {
 
     const coverageRatio = this.coveredSet.size / this.activeWaypoints.length;
     const onPathRatio = this.totalStrokeSamples > 0 ? this.onPathSamples / this.totalStrokeSamples : 0;
+    const maxStrokes = this.item.maxStrokes || 1;
+
+    // Multi-stroke freedom for shapes (e.g. Square 1-4 strokes, Triangle 1-3 strokes)
+    if (this.item.strokes.length === 1 && maxStrokes > 1) {
+      if (onPathRatio >= 0.90 && this.farOffSamples === 0 && this.coveredSet.size >= 3) {
+        this.coveredSet.forEach((idx) => this.shapeCoveredSet.add(idx));
+        this.shapeStrokeCount += 1;
+        this.preStrokeSnapshot = null;
+
+        const totalRatio = this.shapeCoveredSet.size / this.activeWaypoints.length;
+        if (totalRatio >= 0.85) {
+          this.completed = true;
+          this.renderGuide();
+          this.launchConfetti();
+          if (this.onAllComplete) this.onAllComplete();
+        } else if (this.shapeStrokeCount >= maxStrokes) {
+          // Exceeded allowed stroke count without finishing: reset cleanly
+          this.clearDrawing();
+          if (this.onStrokeWrong) this.onStrokeWrong();
+        } else if (this.onStrokeComplete) {
+          this.onStrokeComplete(this.currentStrokeIdx);
+        }
+      } else if (this.totalStrokeSamples > 0) {
+        this._restorePreStroke();
+        if (this.onStrokeWrong) this.onStrokeWrong();
+      }
+      return;
+    }
 
     if (coverageRatio >= 0.85 && onPathRatio >= 0.95 && this.farOffSamples === 0) {
       this.preStrokeSnapshot = null;
