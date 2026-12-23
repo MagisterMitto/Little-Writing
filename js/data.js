@@ -61,7 +61,7 @@ const UPPER_ABC = [
   { ch: 'G', strokes: [[...makeArcPoints(52, 50, 28, 32, -45, -355, 22), [56, 53], [78, 53], [78, 80]]] },
   { ch: 'H', strokes: [[[26, 18], [26, 82]], [[74, 18], [74, 82]], [[26, 50], [74, 50]]] },
   { ch: 'I', strokes: [[[32, 18], [68, 18]], [[50, 18], [50, 82]], [[32, 82], [68, 82]]] },
-  { ch: 'J', strokes: [[[64, 18], [64, 62], ...makeArcPoints(46, 62, 18, 18, 0, 175, 12)], [[34, 18], [76, 18]]] },
+  { ch: 'J', strokes: [[[64, 18], [64, 62], ...makeArcPoints(46, 62, 18, 18, 0, 175, 12)]] },
   { ch: 'K', strokes: [[[28, 18], [28, 82]], [[72, 18], [28, 52]], [[34, 48], [74, 82]]] },
   { ch: 'L', strokes: [[[30, 18], [30, 82], [74, 82]]] },
   { ch: 'M', strokes: [[[22, 18], [22, 82]], [[22, 18], [50, 56]], [[78, 18], [50, 56]], [[78, 18], [78, 82]]] },
@@ -159,7 +159,7 @@ export const CATEGORIES = [
   },
   {
     id: 'chinese',
-    name: '中文',
+    name: '字',
     subtitle: 'Chinese',
     icon: '🐼',
     color: '#FF7062',
@@ -319,5 +319,6 @@ export const CRAYON_COLORS = [
   { name: 'Blue', hex: '#1982C4' },
   { name: 'Purple', hex: '#8338EC' },
   { name: 'Pink', hex: '#FF70A6' },
+  { name: 'Black', hex: '#222222' },
   { name: 'Rainbow', hex: 'rainbow' }
 ];

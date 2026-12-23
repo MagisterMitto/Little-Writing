@@ -447,7 +447,7 @@ export class TracingBoard {
         this.preStrokeSnapshot = null;
 
         const totalRatio = this.shapeCoveredSet.size / this.activeWaypoints.length;
-        if (totalRatio >= 0.85) {
+        if (totalRatio >= 0.94) {
           this.completed = true;
           this.renderGuide();
           this.launchConfetti();
