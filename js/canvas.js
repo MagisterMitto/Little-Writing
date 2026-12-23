@@ -47,6 +47,7 @@ export class TracingBoard {
     this.coveredSet = new Set();
     this.totalStrokeSamples = 0;
     this.onPathSamples = 0;
+    this.farOffSamples = 0;
     this.preStrokeSnapshot = null;
     this.completed = false;
 
@@ -319,6 +320,7 @@ export class TracingBoard {
     this.coveredSet.clear();
     this.totalStrokeSamples = 0;
     this.onPathSamples = 0;
+    this.farOffSamples = 0;
 
     this.isDrawing = true;
     const pos = this._getPointerPos(e);
@@ -394,20 +396,22 @@ export class TracingBoard {
   _checkCoverage(pos) {
     if (this.freeDraw || this.completed || !this.activeWaypoints.length) return;
     const size = Math.min(this.width, this.height);
-    const hitRadius = size * 0.10;
-    const offPathRadius = size * 0.14;
+    const hitRadius = size * 0.085;
+    const offPathRadius = size * 0.105;
+    const farOffRadius = size * 0.16;
 
-    let nearAny = false;
+    let minDist = Infinity;
     this.activeWaypoints.forEach((wp, idx) => {
       const d = dist(pos, wp);
-      if (d <= offPathRadius) nearAny = true;
+      if (d < minDist) minDist = d;
       if (!this.coveredSet.has(idx) && d <= hitRadius) {
         this.coveredSet.add(idx);
       }
     });
 
     this.totalStrokeSamples += 1;
-    if (nearAny) this.onPathSamples += 1;
+    if (minDist <= offPathRadius) this.onPathSamples += 1;
+    if (minDist > farOffRadius) this.farOffSamples += 1;
   }
 
   _restorePreStroke() {
@@ -421,6 +425,7 @@ export class TracingBoard {
     this.coveredSet.clear();
     this.totalStrokeSamples = 0;
     this.onPathSamples = 0;
+    this.farOffSamples = 0;
   }
 
   _evaluateStrokeCompletion() {
@@ -429,7 +434,7 @@ export class TracingBoard {
     const coverageRatio = this.coveredSet.size / this.activeWaypoints.length;
     const onPathRatio = this.totalStrokeSamples > 0 ? this.onPathSamples / this.totalStrokeSamples : 0;
 
-    if (coverageRatio >= 0.75 && onPathRatio >= 0.65) {
+    if (coverageRatio >= 0.78 && onPathRatio >= 0.80 && this.farOffSamples <= 3) {
       this.preStrokeSnapshot = null;
       this.currentStrokeIdx += 1;
       if (this.currentStrokeIdx >= this.item.strokes.length) {

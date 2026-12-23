@@ -607,6 +607,17 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+// Block iPad Safari page-level rubber-band / pull-down gestures outside scrollable strips/modals
+document.addEventListener(
+  'touchmove',
+  (e) => {
+    if (!e.target.closest('.item-strip, .modal-card')) {
+      e.preventDefault();
+    }
+  },
+  { passive: false }
+);
+
 // Init
 loadProgress();
 renderStars();
