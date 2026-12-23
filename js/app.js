@@ -126,6 +126,9 @@ const board = new TracingBoard({
       }, 1050);
     }
   },
+  onStrokeWrong: () => {
+    sound.playWrong();
+  },
   onAllComplete: () => {
     sound.playCelebrate();
     const cat = CATEGORIES[state.catIdx];

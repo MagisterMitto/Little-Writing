@@ -21,7 +21,7 @@ function samplePolyline(points, stepPx = 10) {
 }
 
 export class TracingBoard {
-  constructor({ guideCanvas, drawCanvas, confettiCanvas, onStrokeComplete, onAllComplete }) {
+  constructor({ guideCanvas, drawCanvas, confettiCanvas, onStrokeComplete, onStrokeWrong, onAllComplete }) {
     this.guideCanvas = guideCanvas;
     this.drawCanvas = drawCanvas;
     this.confettiCanvas = confettiCanvas;
@@ -31,6 +31,7 @@ export class TracingBoard {
     this.cCtx = confettiCanvas.getContext('2d');
 
     this.onStrokeComplete = onStrokeComplete;
+    this.onStrokeWrong = onStrokeWrong;
     this.onAllComplete = onAllComplete;
 
     this.item = null;
@@ -44,6 +45,9 @@ export class TracingBoard {
     this.lastPoint = null;
     this.activeWaypoints = [];
     this.coveredSet = new Set();
+    this.totalStrokeSamples = 0;
+    this.onPathSamples = 0;
+    this.preStrokeSnapshot = null;
     this.completed = false;
 
     this.demoAnimId = null;
@@ -64,6 +68,13 @@ export class TracingBoard {
     this.drawCanvas.addEventListener('pointermove', (e) => this._onMove(e));
     window.addEventListener('pointerup', (e) => this._onUp(e));
     window.addEventListener('pointercancel', (e) => this._onUp(e));
+
+    // Prevent iPad Safari from scrolling, exiting fullscreen, or showing toolbars on downward swipes
+    const blockTouch = (e) => e.preventDefault();
+    this.drawCanvas.addEventListener('touchstart', blockTouch, { passive: false });
+    this.drawCanvas.addEventListener('touchmove', blockTouch, { passive: false });
+    this.drawCanvas.parentElement.addEventListener('touchmove', blockTouch, { passive: false });
+
     window.addEventListener('resize', () => this.resize());
   }
 
@@ -298,6 +309,17 @@ export class TracingBoard {
       this.drawCanvas.setPointerCapture(e.pointerId);
     } catch {}
 
+    // Snapshot canvas before this stroke so a wrong stroke can be auto-erased cleanly
+    if (!this.freeDraw && this.drawCanvas.width > 0 && this.drawCanvas.height > 0) {
+      this.preStrokeSnapshot = document.createElement('canvas');
+      this.preStrokeSnapshot.width = this.drawCanvas.width;
+      this.preStrokeSnapshot.height = this.drawCanvas.height;
+      this.preStrokeSnapshot.getContext('2d').drawImage(this.drawCanvas, 0, 0);
+    }
+    this.coveredSet.clear();
+    this.totalStrokeSamples = 0;
+    this.onPathSamples = 0;
+
     this.isDrawing = true;
     const pos = this._getPointerPos(e);
     this.lastPoint = pos;
@@ -371,20 +393,44 @@ export class TracingBoard {
 
   _checkCoverage(pos) {
     if (this.freeDraw || this.completed || !this.activeWaypoints.length) return;
-    // Generous hit radius for 2-3 year old toddlers
-    const hitRadius = Math.min(this.width, this.height) * 0.13;
+    const size = Math.min(this.width, this.height);
+    const hitRadius = size * 0.10;
+    const offPathRadius = size * 0.14;
+
+    let nearAny = false;
     this.activeWaypoints.forEach((wp, idx) => {
-      if (!this.coveredSet.has(idx) && dist(pos, wp) <= hitRadius) {
+      const d = dist(pos, wp);
+      if (d <= offPathRadius) nearAny = true;
+      if (!this.coveredSet.has(idx) && d <= hitRadius) {
         this.coveredSet.add(idx);
       }
     });
+
+    this.totalStrokeSamples += 1;
+    if (nearAny) this.onPathSamples += 1;
+  }
+
+  _restorePreStroke() {
+    this.dCtx.clearRect(0, 0, this.width, this.height);
+    if (this.preStrokeSnapshot) {
+      this.dCtx.save();
+      this.dCtx.setTransform(1, 0, 0, 1, 0, 0);
+      this.dCtx.drawImage(this.preStrokeSnapshot, 0, 0);
+      this.dCtx.restore();
+    }
+    this.coveredSet.clear();
+    this.totalStrokeSamples = 0;
+    this.onPathSamples = 0;
   }
 
   _evaluateStrokeCompletion() {
     if (this.freeDraw || this.completed || !this.item || !this.activeWaypoints.length) return;
 
-    const ratio = this.coveredSet.size / this.activeWaypoints.length;
-    if (ratio >= 0.7) {
+    const coverageRatio = this.coveredSet.size / this.activeWaypoints.length;
+    const onPathRatio = this.totalStrokeSamples > 0 ? this.onPathSamples / this.totalStrokeSamples : 0;
+
+    if (coverageRatio >= 0.75 && onPathRatio >= 0.65) {
+      this.preStrokeSnapshot = null;
       this.currentStrokeIdx += 1;
       if (this.currentStrokeIdx >= this.item.strokes.length) {
         this.completed = true;
@@ -396,6 +442,10 @@ export class TracingBoard {
         this.renderGuide();
         if (this.onStrokeComplete) this.onStrokeComplete(this.currentStrokeIdx);
       }
+    } else if (this.totalStrokeSamples > 0) {
+      // Wrong or scribbled stroke: auto-erase it immediately
+      this._restorePreStroke();
+      if (this.onStrokeWrong) this.onStrokeWrong();
     }
   }
 
