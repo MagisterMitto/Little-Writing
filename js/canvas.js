@@ -328,6 +328,7 @@ export class TracingBoard {
 
     this.isDrawing = true;
     const pos = this._getPointerPos(e);
+    this.strokeStartPos = pos;
     this.lastPoint = pos;
 
     // Draw initial dot
@@ -349,6 +350,7 @@ export class TracingBoard {
     this.isDrawing = false;
     this.lastPoint = null;
     this._evaluateStrokeCompletion();
+    this.strokeStartPos = null;
   }
 
   _drawSegment(from, to) {
@@ -430,6 +432,7 @@ export class TracingBoard {
     this.totalStrokeSamples = 0;
     this.onPathSamples = 0;
     this.farOffSamples = 0;
+    this.strokeStartPos = null;
   }
 
   _evaluateStrokeCompletion() {
@@ -466,7 +469,15 @@ export class TracingBoard {
       return;
     }
 
-    if (coverageRatio >= 0.85 && onPathRatio >= 0.95 && this.farOffSamples === 0) {
+    const isShape = Boolean(this.item.id && this.item.id.startsWith('shp-'));
+    const size = Math.min(this.width, this.height);
+    const startRadius = size * 0.13;
+    const startedAtStart = isShape || (
+      this.strokeStartPos != null &&
+      dist(this.strokeStartPos, this.activeWaypoints[0]) <= startRadius
+    );
+
+    if (startedAtStart && coverageRatio >= 0.85 && onPathRatio >= 0.95 && this.farOffSamples === 0) {
       this.preStrokeSnapshot = null;
       this.currentStrokeIdx += 1;
       if (this.currentStrokeIdx >= this.item.strokes.length) {
