@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Little Writing" />
   <meta name="theme-color" content="#FFF9EE" />
   <title>Little Writing · 小小写字</title>
@@ -44,7 +44,11 @@
           </svg>
         </button>
         <button class="icon-btn hidden" id="installBtn" aria-label="Install App" title="Install App">
-          📲
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
         </button>
         <button class="icon-btn" id="fullscreenBtn" aria-label="Full Screen" title="Full Screen">
           ⛶
@@ -130,6 +134,23 @@
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- Install App Guide Modal (iPhone / iPad Safari) -->
+  <div class="modal hidden" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="installModalTitle">Install Little Writing</h2>
+        <button class="icon-btn" id="installModalClose" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="installGuideText" style="margin:0 0 14px;font-weight:600;line-height:1.5"></p>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+          <button class="danger-btn" id="installDismissBtn" style="background:#eee;color:#333;border-color:#ccc">Don't show again</button>
+          <button class="danger-btn" id="installOkBtn" style="background:#FF8A5B;color:#fff;border-color:#E56E40">Got it</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Settings Modal -->

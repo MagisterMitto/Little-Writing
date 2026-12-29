@@ -619,14 +619,26 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// PWA Install App button (Android/Desktop Chrome & iOS Safari)
+// PWA Install App button (Android/Desktop Chrome & iPhone/iPad Safari)
 (() => {
   const installBtn = document.getElementById('installBtn');
+  const modal = document.getElementById('installModal');
+  const guideText = document.getElementById('installGuideText');
+  const closeBtn = document.getElementById('installModalClose');
+  const okBtn = document.getElementById('installOkBtn');
+  const dismissBtn = document.getElementById('installDismissBtn');
   if (!installBtn) return;
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-  if (isStandalone) return;
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let dismissed = false;
+  try { dismissed = localStorage.getItem('lwr-install-dismissed') === '1'; } catch {}
+  if (isStandalone || dismissed) return;
+
+  const ua = navigator.userAgent || '';
+  const isIPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const isIPhone = /iPhone|iPod/.test(ua);
+  const isIOS = isIPad || isIPhone;
   let deferredPrompt = null;
+
   if (isIOS) installBtn.classList.remove('hidden');
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
@@ -636,16 +648,35 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
     installBtn.classList.add('hidden');
+    if (modal) modal.classList.add('hidden');
   });
+
+  const hideModal = () => { if (modal) modal.classList.add('hidden'); };
+  if (closeBtn) closeBtn.addEventListener('click', hideModal);
+  if (okBtn) okBtn.addEventListener('click', hideModal);
+  if (dismissBtn) {
+    dismissBtn.addEventListener('click', () => {
+      try { localStorage.setItem('lwr-install-dismissed', '1'); } catch {}
+      installBtn.classList.add('hidden');
+      hideModal();
+    });
+  }
+
   installBtn.addEventListener('click', async () => {
     sound.playTap();
     if (deferredPrompt) {
       deferredPrompt.prompt();
-      await deferredPrompt.userChoice.catch(() => {});
+      const res = await deferredPrompt.userChoice.catch(() => null);
+      if (res && res.outcome === 'dismissed') {
+        try { localStorage.setItem('lwr-install-dismissed', '1'); } catch {}
+      }
       deferredPrompt = null;
       installBtn.classList.add('hidden');
-    } else if (isIOS) {
-      alert('Safari: Tap Share (⎙) → Add to Home Screen\n点击底部/顶部分享按钮 → 添加到主屏幕');
+    } else if (isIOS && modal && guideText) {
+      guideText.textContent = isIPad
+        ? "1. Tap Share (↑) at the top-right of Safari → 2. Tap 'Add to Home Screen'"
+        : "1. Tap Share (↑) at the bottom of Safari → 2. Tap 'Add to Home Screen'";
+      modal.classList.remove('hidden');
     }
   });
 })();

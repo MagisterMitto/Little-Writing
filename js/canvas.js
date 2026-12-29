@@ -79,6 +79,11 @@ export class TracingBoard {
     this.drawCanvas.parentElement.addEventListener('touchmove', blockTouch, { passive: false });
 
     window.addEventListener('resize', () => this.resize());
+    window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 120));
+    if (typeof ResizeObserver !== 'undefined' && this.drawCanvas.parentElement) {
+      this._ro = new ResizeObserver(() => this.resize());
+      this._ro.observe(this.drawCanvas.parentElement);
+    }
   }
 
   resize() {
@@ -111,7 +116,15 @@ export class TracingBoard {
     this.cCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
     if (snapshot) {
-      this.dCtx.drawImage(snapshot, 0, 0, this.width, this.height);
+      const oldSize = Math.min(snapshot.width, snapshot.height);
+      const newSize = Math.min(this.width, this.height);
+      if (oldSize > 0 && newSize > 0) {
+        const sx = (snapshot.width - oldSize) / 2;
+        const sy = (snapshot.height - oldSize) / 2;
+        const dx = (this.width - newSize) / 2;
+        const dy = (this.height - newSize) / 2;
+        this.dCtx.drawImage(snapshot, sx, sy, oldSize, oldSize, dx, dy, newSize, newSize);
+      }
     }
 
     this._prepareActiveWaypoints();
