@@ -587,24 +587,28 @@ els.resetStarsBtn.addEventListener('click', () => {
   showToast('Stars restarted to 0 ⭐');
 });
 
-// Fullscreen toggle (PC + Android/iPad browser tabs; hidden on iPhone or mobile standalone where OS already handles it)
+// Fullscreen toggle (PC + Android/iPad browser tabs)
 const rootEl = document.documentElement;
 const reqFS = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
 const exitFS = document.exitFullscreen || document.webkitExitFullscreen;
-const fsEnabled = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
-const isMobileStandalone = (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || window.navigator.standalone === true) && (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+const isMobileStandalone = (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) && (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
-if (reqFS && fsEnabled && !isMobileStandalone) {
+if (reqFS && !isMobileStandalone) {
   els.fullscreenBtn.addEventListener('click', () => {
     sound.playTap();
     const isFS = document.fullscreenElement || document.webkitFullscreenElement;
     if (!isFS) {
       try {
-        Promise.resolve(reqFS.call(rootEl, { navigationUI: 'hide' })).catch(() => {
-          try { Promise.resolve(reqFS.call(rootEl)).catch(() => {}); } catch {}
-        });
+        const res = rootEl.requestFullscreen
+          ? rootEl.requestFullscreen()
+          : rootEl.webkitRequestFullscreen();
+        if (res && res.catch) {
+          res.catch(() => {
+            try { if (rootEl.webkitRequestFullscreen) rootEl.webkitRequestFullscreen(); } catch {}
+          });
+        }
       } catch {
-        try { Promise.resolve(reqFS.call(rootEl)).catch(() => {}); } catch {}
+        try { if (rootEl.webkitRequestFullscreen) rootEl.webkitRequestFullscreen(); } catch {}
       }
     } else if (exitFS) {
       Promise.resolve(exitFS.call(document)).catch(() => {});
