@@ -613,9 +613,42 @@ document.addEventListener('pointerdown', () => {
 // Register PWA service worker
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      reg.update().catch(() => {});
+    }).catch(() => {});
   });
 }
+
+// PWA Install App button (Android/Desktop Chrome & iOS Safari)
+(() => {
+  const installBtn = document.getElementById('installBtn');
+  if (!installBtn) return;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (isStandalone) return;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let deferredPrompt = null;
+  if (isIOS) installBtn.classList.remove('hidden');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.classList.remove('hidden');
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    installBtn.classList.add('hidden');
+  });
+  installBtn.addEventListener('click', async () => {
+    sound.playTap();
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice.catch(() => {});
+      deferredPrompt = null;
+      installBtn.classList.add('hidden');
+    } else if (isIOS) {
+      alert('Safari: Tap Share (⎙) → Add to Home Screen\n点击底部/顶部分享按钮 → 添加到主屏幕');
+    }
+  });
+})();
 
 // Block iPad Safari page-level rubber-band / pull-down gestures outside scrollable strips/modals
 document.addEventListener(
