@@ -1,4 +1,4 @@
-const CACHE_NAME = 'little-writing-v3';
+const CACHE_NAME = 'little-writing-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,10 @@ const ASSETS = [
   './js/audio.js',
   './js/canvas.js',
   './js/app.js',
-  './audio/clips.json'
+  './audio/clips.json',
+  './img/icon-192.png',
+  './img/icon-512.png',
+  './img/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
