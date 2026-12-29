@@ -587,16 +587,25 @@ els.resetStarsBtn.addEventListener('click', () => {
   showToast('Stars restarted to 0 ⭐');
 });
 
+// Fullscreen toggle (PC + Android/iPad browser tabs; hidden on iPhone or mobile standalone where OS already handles it)
 const rootEl = document.documentElement;
 const reqFS = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen;
 const exitFS = document.exitFullscreen || document.webkitExitFullscreen;
+const fsEnabled = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const isMobileStandalone = (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || window.navigator.standalone === true) && (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
-if (reqFS) {
+if (reqFS && fsEnabled && !isMobileStandalone) {
   els.fullscreenBtn.addEventListener('click', () => {
     sound.playTap();
     const isFS = document.fullscreenElement || document.webkitFullscreenElement;
     if (!isFS) {
-      Promise.resolve(reqFS.call(rootEl)).catch(() => {});
+      try {
+        Promise.resolve(reqFS.call(rootEl, { navigationUI: 'hide' })).catch(() => {
+          try { Promise.resolve(reqFS.call(rootEl)).catch(() => {}); } catch {}
+        });
+      } catch {
+        try { Promise.resolve(reqFS.call(rootEl)).catch(() => {}); } catch {}
+      }
     } else if (exitFS) {
       Promise.resolve(exitFS.call(document)).catch(() => {});
     }
