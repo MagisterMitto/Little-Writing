@@ -146,8 +146,10 @@ const board = new TracingBoard({
     const cheers = (cat.id === 'chinese' || cat.id === 'strokes')
       ? ['太棒了！', '真厉害！', '好棒！']
       : ['Great Job!', 'Super Star!', 'Awesome!', 'Yay!'];
-    els.celebrateText.textContent = cheers[Math.floor(Math.random() * cheers.length)];
+    const cheer = cheers[Math.floor(Math.random() * cheers.length)];
+    els.celebrateText.textContent = cheer;
     els.celebrateBanner.classList.remove('hidden');
+    setTimeout(() => sound.speak(cheer, cat.lang), 520);
   }
 });
 
