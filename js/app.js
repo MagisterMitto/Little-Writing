@@ -628,7 +628,7 @@ if ('serviceWorker' in navigator) {
   const okBtn = document.getElementById('installOkBtn');
   const dismissBtn = document.getElementById('installDismissBtn');
   if (!installBtn) return;
-  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || window.navigator.standalone === true;
   let dismissed = false;
   try { dismissed = localStorage.getItem('lwr-install-dismissed') === '1'; } catch {}
   if (isStandalone || dismissed) return;

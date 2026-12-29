@@ -79,7 +79,11 @@ export class TracingBoard {
     this.drawCanvas.parentElement.addEventListener('touchmove', blockTouch, { passive: false });
 
     window.addEventListener('resize', () => this.resize());
-    window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 120));
+    window.addEventListener('orientationchange', () => {
+      window.scrollTo(0, 0);
+      setTimeout(() => this.resize(), 150);
+      setTimeout(() => this.resize(), 350);
+    });
     if (typeof ResizeObserver !== 'undefined' && this.drawCanvas.parentElement) {
       this._ro = new ResizeObserver(() => this.resize());
       this._ro.observe(this.drawCanvas.parentElement);

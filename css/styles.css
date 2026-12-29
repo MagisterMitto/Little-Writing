@@ -35,7 +35,9 @@ html, body {
   display: flex;
   flex-direction: column;
   width: 100%;
+  max-width: 100vw;
   height: 100%;
+  overflow: hidden;
   padding: max(env(safe-area-inset-top), 8px) max(env(safe-area-inset-right), 12px) max(env(safe-area-inset-bottom), 8px) max(env(safe-area-inset-left), 12px);
   gap: 8px;
 }
@@ -47,6 +49,8 @@ html, body {
   justify-content: space-between;
   gap: 12px;
   flex-shrink: 0;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .brand {
@@ -858,6 +862,25 @@ html, body {
 .action-btn.active {
   background: #FFE5F1;
   border-color: #FF70A6;
+}
+
+/* iPad / Medium Landscape: keep top-bar compact so nothing clips off the sides */
+@media (max-width: 1180px) and (orientation: landscape) {
+  .top-bar { gap: 6px; }
+  .brand { font-size: 1.05rem; gap: 5px; white-space: nowrap; }
+  .brand-icon { font-size: 1.25rem; }
+  .category-tabs { gap: 6px; flex-wrap: nowrap; min-width: 0; }
+  .cat-tab { padding: 7px 11px; font-size: 0.92rem; gap: 5px; white-space: nowrap; }
+  .cat-tab-icon { font-size: 1.1rem; }
+  .top-actions { gap: 6px; flex-shrink: 0; }
+  .star-badge { padding: 5px 10px; font-size: 0.98rem; }
+  .icon-btn, .avatar-btn { width: 40px; height: 40px; font-size: 1.1rem; }
+}
+@media (max-width: 840px) and (orientation: landscape) and (min-height: 501px) {
+  .top-bar { flex-wrap: wrap; }
+  .brand { order: 1; }
+  .top-actions { order: 2; }
+  .category-tabs { order: 3; width: 100%; justify-content: center; }
 }
 
 /* iPad & Tablet Landscape: 2-column layout so the drawing board gets maximum height */
